@@ -435,7 +435,7 @@ async function renderSettingsTab(el) {
             <div class="form-grid form-grid-2">
               <div class="form-group">
                 <label class="form-label">Same-Day Cut-Off (HH:MM IST)</label>
-                <input name="cutoff_time" class="input" value="${escapeHtml(s.cutoff_time)}" />
+                <input name="cutoff_time" class="input" value="${escapeHtml(s.cutoff_time || '16:00')}" />
               </div>
               <div class="form-group">
                 <label class="form-label">Free Delivery Threshold (₹)</label>
@@ -473,17 +473,21 @@ async function renderSettingsTab(el) {
               <label class="form-label">Serviceable Complexes (Comma-Separated)</label>
               <input name="serviceable_complexes" class="input" value="${escapeHtml(s.serviceable_complexes)}" />
             </div>
-            <div class="form-grid form-grid-2">
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
               <div class="form-group">
                 <label class="form-label">Instagram URL</label>
                 <input name="social_instagram_url" class="input" value="${escapeHtml(s.social_instagram_url)}" placeholder="https://instagram.com/..." />
               </div>
               <div class="form-group">
-                <label class="form-label">Facebook / YouTube URL</label>
+                <label class="form-label">Facebook URL</label>
                 <input name="social_facebook_url" class="input" value="${escapeHtml(s.social_facebook_url)}" placeholder="https://facebook.com/..." />
               </div>
+              <div class="form-group">
+                <label class="form-label">YouTube URL</label>
+                <input name="social_youtube_url" class="input" value="${escapeHtml(s.social_youtube_url)}" placeholder="https://youtube.com/..." />
+              </div>
             </div>
-            <button type="submit" id="btnSaveSettings" class="btn btn-primary">Save All Settings</button>
+            <button type="submit" id="btnSaveSettings" class="btn btn-primary">Save All Settings &amp; Sync Site</button>
           </form>
         </div>
 
@@ -570,8 +574,12 @@ async function renderSettingsTab(el) {
       const payload = {};
       formData.forEach((v, k) => { payload[k] = v; });
       try {
-        await gghApi.saveSettings(payload);
-        showToast('Settings saved & public cache refreshed!');
+        const updated = await gghApi.saveSettings(payload);
+        if (updated && typeof updated === 'object') {
+          appState.settings = { ...appState.settings, ...updated };
+          if (appState.adminOverview) appState.adminOverview.settings = appState.settings;
+        }
+        showToast('Settings saved & synced with live site!');
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
@@ -658,7 +666,6 @@ export async function renderAdminDashboardPage(mountEl, queryParams = {}) {
   mountEl.innerHTML = `
     <div class="admin-shell">
       <aside class="admin-sidebar" aria-label="Admin workspaces">
-        <div class="mb-4" style="display:none;" id="adminSidebarBrand"></div>
         <nav class="admin-nav-list">
           ${ADMIN_TABS.map((t) => `
             <button type="button" class="admin-nav-btn ${activeTab === t.id ? 'active' : ''}" data-admin-tab="${t.id}">
