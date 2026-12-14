@@ -4,7 +4,7 @@
  * File: frontend/js/config.js
  * ============================================================================
  * IMPORTANT: Never place passwords, private tokens, ADMIN_EMAIL, or API keys
- * in this file. Only public Web App URL and public OAuth Client ID belong here.
+ * in this file. Only the public Apps Script Web App URL belongs here.
  */
 
 export const FRONTEND_CONFIG = Object.freeze({
@@ -13,9 +13,6 @@ export const FRONTEND_CONFIG = Object.freeze({
 
   // Paste your deployed Google Apps Script Web App "/exec" URL here:
   API_BASE_URL: 'REPLACE_WITH_YOUR_APPS_SCRIPT_WEB_APP_URL',
-
-  // Paste your free Google Cloud OAuth 2.0 Web Client ID here (for Admin Sign-In):
-  GOOGLE_CLIENT_ID: 'REPLACE_WITH_YOUR_GOOGLE_OAUTH_CLIENT_ID',
 
   TIMEZONE: 'Asia/Kolkata',
   CURRENCY_SYMBOL: '₹',
@@ -83,12 +80,4 @@ export const FRONTEND_CONFIG = Object.freeze({
 export function isBackendConfigured() {
   const url = String(FRONTEND_CONFIG.API_BASE_URL || '').trim();
   return url.startsWith('https://script.google.com/') && !url.includes('REPLACE_WITH_');
-}
-
-/**
- * Checks whether the public Google OAuth Client ID has been configured.
- */
-export function isGoogleClientConfigured() {
-  const cid = String(FRONTEND_CONFIG.GOOGLE_CLIENT_ID || '').trim();
-  return cid.length > 15 && !cid.includes('REPLACE_WITH_');
 }
