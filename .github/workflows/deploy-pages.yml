@@ -91,15 +91,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Stage public static site into _site
+      - name: Stage clean static site into _site (dereferencing symlinks)
         run: |
           set -e
           SITE_DIR="${{ needs.validate.outputs.site_dir }}"
           rm -rf _site
           mkdir -p _site
-          cp "$SITE_DIR/index.html" _site/
-          cp -r "$SITE_DIR/styles" _site/
-          cp -r "$SITE_DIR/js" _site/
+          # -rL ensures symlinks are fully dereferenced into normal physical files
+          cp -rL "$SITE_DIR/index.html" _site/
+          cp -rL "$SITE_DIR/styles" _site/
+          cp -rL "$SITE_DIR/js" _site/
+          
+          # Double check and remove any accidental symlinks or hard links
+          find _site -type l -delete
+          
           chmod -R a+rX _site
           ls -la _site
 
@@ -110,7 +115,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: github-pages
-          path: ./_site/
+          path: _site/
           retention-days: 1
           if-no-files-found: error
 
