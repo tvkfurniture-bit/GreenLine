@@ -169,8 +169,9 @@ export const gghApi = {
   getHelperWorkspace: (helperToken) => apiGet('getHelperWorkspace', { token: helperToken }),
   helperLogSighting: (helperToken, payload) => apiPost('helperLogSighting', payload, { token: helperToken, skipAdminToken: true }),
 
-  // Admin Auth
-  adminLogin: (idToken) => apiPost('adminLogin', { idToken }, { skipAdminToken: true }),
+  // Admin Auth (Zero-OAuth Gmail 6-Digit OTP)
+  requestAdminOtp: (email) => apiPost('requestAdminOtp', { email }, { skipAdminToken: true }),
+  verifyAdminOtp: (email, otp) => apiPost('verifyAdminOtp', { email, otp }, { skipAdminToken: true }),
   adminLogout: () => apiPost('adminLogout', {}),
 
   // Admin Operations
