@@ -1,0 +1,78 @@
+# ============================================================================
+# GARIA GREEN HUB (GGH PLATFORM) — GITHUB PAGES CI/CD WORKFLOW
+# File: .github/workflows/deploy-pages.yml
+# ============================================================================
+name: Validate & Deploy GGH Frontend to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+# Required permissions for GitHub Pages deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment; do not cancel an active deployment
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Syntax & Security Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js for ES module syntax check
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify ES6 module syntax across frontend/js
+        run: |
+          set -e
+          for file in $(find frontend/js -type f -name '*.js'); do
+            echo "Checking syntax: $file"
+            node --input-type=module --check < "$file"
+          done
+
+      - name: Guard against exposed private keys in frontend
+        run: |
+          set -e
+          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY|ADMIN_EMAIL" frontend/; then
+            echo "ERROR: Potential secret or privileged credential detected in frontend/!"
+            exit 1
+          fi
+          echo "Security scan passed: zero secrets detected in frontend/."
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload frontend static artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './frontend'
+
+      - name: Deploy artifact to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
