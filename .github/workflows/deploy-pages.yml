@@ -106,17 +106,11 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Package Pages archive
-        run: |
-          set -e
-          tar --dereference --hard-dereference -cvf "${{ runner.temp }}/artifact.tar" -C _site .
-          ls -lh "${{ runner.temp }}/artifact.tar"
-
-      - name: Upload Pages artifact (v4)
+      - name: Upload Pages artifact (v4 direct folder upload)
         uses: actions/upload-artifact@v4
         with:
           name: github-pages
-          path: ${{ runner.temp }}/artifact.tar
+          path: ./_site/
           retention-days: 1
           if-no-files-found: error
 
