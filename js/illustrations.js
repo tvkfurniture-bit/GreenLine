@@ -1,180 +1,185 @@
 /**
  * ============================================================================
- * GARIA GREEN HUB (GGH PLATFORM) — CUSTOM FUTURISTIC SVG ILLUSTRATIONS
+ * GARIA GREEN HUB (GGH PLATFORM) — HUMAN EDITORIAL BOTANICAL ARTWORK
  * File: frontend/js/illustrations.js
+ * Visual Identity: "Editorial Bio-Luxe & Tactile Botanical"
  * ============================================================================
  */
 
 /**
- * Spatial Bio-Future Hero Mockup:
- * Visually communicates Zero-Inventory -> UPI Verified -> Same-Evening Toto -> QR Care.
+ * Editorial Balcony Delivery Visual:
+ * Warm, relatable South Kolkata high-rise balcony scene with terracotta pot,
+ * lush layered tropical fronds, and physical jute QR Care Tag.
  */
 export function renderHeroTelemetryIllustration(cutoffLabel = '4:00 PM IST') {
   return `
-    <div class="bento-card bento-card--dark" style="position:relative;overflow:hidden;padding:24px;">
-      <svg viewBox="0 0 520 400" width="100%" height="auto" role="img" aria-label="Garia Green Hub live zero-inventory dispatch and QR care workflow preview">
+    <div class="bento-card bento-card--glow" style="position:relative;overflow:hidden;padding:0;border-radius:var(--radius-card);box-shadow:var(--shadow-md);">
+      <svg viewBox="0 0 540 420" width="100%" height="auto" role="img" aria-label="Garia Green Hub balcony plant delivery preview in South Kolkata" style="display:block;">
         <defs>
-          <linearGradient id="gghHeroGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#059669" stop-opacity="0.32"/>
-            <stop offset="100%" stop-color="#10B981" stop-opacity="0.04"/>
+          <linearGradient id="balconySky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#E8EFEA"/>
+            <stop offset="45%" stop-color="#F4F7F5"/>
+            <stop offset="100%" stop-color="#EDE9DE"/>
           </linearGradient>
-          <linearGradient id="gghLeafGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#34D399"/>
-            <stop offset="100%" stop-color="#059669"/>
+
+          <linearGradient id="terracottaPot" x1="0" y1="0" x2="1" y2="0.8">
+            <stop offset="0%" stop-color="#D96E43"/>
+            <stop offset="50%" stop-color="#C85A32"/>
+            <stop offset="100%" stop-color="#9C3E1B"/>
           </linearGradient>
-          <linearGradient id="gghPotGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#E2E8F0"/>
-            <stop offset="100%" stop-color="#94A3B8"/>
+
+          <linearGradient id="deepFoliage" x1="0" y1="1" x2="0.6" y2="0">
+            <stop offset="0%" stop-color="#06281C"/>
+            <stop offset="50%" stop-color="#0A422D"/>
+            <stop offset="100%" stop-color="#146647"/>
           </linearGradient>
+
+          <linearGradient id="freshFoliage" x1="0" y1="1" x2="0.4" y2="0">
+            <stop offset="0%" stop-color="#0A422D"/>
+            <stop offset="60%" stop-color="#198754"/>
+            <stop offset="100%" stop-color="#34D399"/>
+          </linearGradient>
+
+          <filter id="softShadow" x="-10%" y="-10%" width="130%" height="130%">
+            <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#12231A" flood-opacity="0.14"/>
+          </filter>
         </defs>
 
-        <!-- Subtle Spatial Grid -->
-        <rect x="0" y="0" width="520" height="400" rx="18" fill="url(#gghHeroGrad)"/>
-        <g stroke="rgba(52,211,153,0.14)" stroke-width="1">
-          <line x1="0" y1="80" x2="520" y2="80"/>
-          <line x1="0" y1="160" x2="520" y2="160"/>
-          <line x1="0" y1="240" x2="520" y2="240"/>
-          <line x1="0" y1="320" x2="520" y2="320"/>
-          <line x1="130" y1="0" x2="130" y2="400"/>
-          <line x1="260" y1="0" x2="260" y2="400"/>
-          <line x1="390" y1="0" x2="390" y2="400"/>
+        <!-- Warm Balcony Canvas Background -->
+        <rect width="540" height="420" fill="url(#balconySky)"/>
+
+        <!-- Subtle Distant Kolkata High-Rise Silhouette (Urbana / Southwinds) -->
+        <g fill="#D8E2DC" opacity="0.45">
+          <rect x="40" y="110" width="45" height="180" rx="3"/>
+          <rect x="92" y="70" width="58" height="220" rx="4"/>
+          <rect x="156" y="130" width="40" height="160" rx="3"/>
+          <rect x="420" y="90" width="55" height="200" rx="4"/>
+          <rect x="482" y="140" width="42" height="150" rx="3"/>
         </g>
 
-        <!-- Top Telemetry Chip -->
-        <rect x="20" y="18" width="235" height="34" rx="17" fill="rgba(6,40,30,0.88)" stroke="#34D399" stroke-opacity="0.45"/>
-        <circle cx="38" cy="35" r="5" fill="#22C55E"/>
-        <text x="52" y="39" fill="#ECFDF5" font-family="monospace" font-size="11.5" font-weight="600">ZERO STOCK • HAND-PICKED FRESH</text>
-
-        <!-- Top-Right Cutoff Chip -->
-        <rect x="315" y="18" width="185" height="34" rx="17" fill="rgba(217,119,6,0.22)" stroke="#F59E0B" stroke-opacity="0.6"/>
-        <text x="332" y="39" fill="#FEF3C7" font-family="monospace" font-size="11.5" font-weight="600">CUT-OFF: ${cutoffLabel} IST</text>
-
-        <!-- Central Botanical Illustration -->
-        <circle cx="170" cy="215" r="108" fill="rgba(16,185,129,0.10)" stroke="rgba(52,211,153,0.28)" stroke-dasharray="5 5"/>
-        <!-- Fronds / Foliage -->
-        <path d="M170 232 C168 180, 125 135, 92 128 C122 152, 148 186, 165 232 Z" fill="url(#gghLeafGrad)"/>
-        <path d="M170 232 C172 172, 215 128, 250 122 C220 148, 194 184, 175 232 Z" fill="url(#gghLeafGrad)" opacity="0.92"/>
-        <path d="M170 232 C164 155, 162 108, 170 84 C178 108, 178 155, 172 232 Z" fill="#6EE7B7"/>
-        <path d="M167 232 C142 195, 102 185, 76 190 C104 202, 134 214, 162 234 Z" fill="#10B981" opacity="0.88"/>
-        <path d="M173 232 C198 195, 238 185, 264 190 C236 202, 206 214, 178 234 Z" fill="#10B981" opacity="0.88"/>
-
-        <!-- Minimalist Planter -->
-        <path d="M126 232 L214 232 L202 308 C200 315, 194 320, 186 320 L154 320 C146 320, 140 315, 138 308 Z" fill="url(#gghPotGrad)"/>
-        <rect x="122" y="226" width="96" height="12" rx="6" fill="#F8FAFC"/>
-        <!-- Biodegradable Tag -->
-        <rect x="148" y="264" width="44" height="18" rx="4" fill="#064E3B"/>
-        <text x="155" y="276" fill="#A7F3D0" font-family="monospace" font-size="9" font-weight="700">GGH</text>
-
-        <!-- Right-Side Spatial Workflow Cards -->
-        <!-- Step 1: Pay-First Unlocked -->
-        <g transform="translate(292, 82)">
-          <rect width="208" height="74" rx="14" fill="rgba(13,24,19,0.9)" stroke="rgba(52,211,153,0.4)"/>
-          <circle cx="24" cy="26" r="11" fill="rgba(16,185,129,0.2)" stroke="#34D399"/>
-          <path d="M19 26 L23 30 L30 22" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round"/>
-          <text x="44" y="25" fill="#ECFDF5" font-family="sans-serif" font-size="12" font-weight="700">1. UPI Verified First</text>
-          <text x="44" y="42" fill="#A7F3D0" font-family="sans-serif" font-size="10.5">Sourcing unlocks only post-UPI</text>
-          <rect x="44" y="51" width="108" height="14" rx="7" fill="rgba(16,185,129,0.2)"/>
-          <text x="52" y="61" fill="#6EE7B7" font-family="monospace" font-size="8.5" font-weight="700">PAY-FIRST ENFORCED</text>
+        <!-- Balcony Concrete Floor & Railing Base -->
+        <rect x="0" y="320" width="540" height="100" fill="#E2DDD2"/>
+        <line x1="0" y1="320" x2="540" y2="320" stroke="#C5BEB0" stroke-width="3"/>
+        <!-- Railing Bars -->
+        <g stroke="#A69F91" stroke-width="2.5" opacity="0.6">
+          <line x1="40" y1="230" x2="40" y2="320"/>
+          <line x1="90" y1="230" x2="90" y2="320"/>
+          <line x1="140" y1="230" x2="140" y2="320"/>
+          <line x1="190" y1="230" x2="190" y2="320"/>
+          <line x1="420" y1="230" x2="420" y2="320"/>
+          <line x1="470" y1="230" x2="470" y2="320"/>
+          <line x1="520" y1="230" x2="520" y2="320"/>
+          <line x1="0" y1="230" x2="540" y2="230" stroke-width="4"/>
         </g>
 
-        <!-- Step 2: EM Bypass Pick & Toto -->
-        <g transform="translate(292, 170)">
-          <rect width="208" height="74" rx="14" fill="rgba(13,24,19,0.9)" stroke="rgba(52,211,153,0.3)"/>
-          <circle cx="24" cy="26" r="11" fill="rgba(56,189,248,0.2)" stroke="#38BDF8"/>
-          <text x="20" y="30" fill="#38BDF8" font-family="monospace" font-size="11" font-weight="700">T</text>
-          <text x="44" y="25" fill="#ECFDF5" font-family="sans-serif" font-size="12" font-weight="700">2. EM Bypass → Toto</text>
-          <text x="44" y="42" fill="#B6DDD0" font-family="sans-serif" font-size="10.5">Picked fresh &amp; grouped by complex</text>
-          <text x="44" y="59" fill="#38BDF8" font-family="monospace" font-size="9.5">Urbana • Southwinds • Sugam</text>
+        <!-- Top Status Tag (Porcelain & Terracotta) -->
+        <g transform="translate(24, 20)" filter="url(#softShadow)">
+          <rect width="250" height="34" rx="17" fill="#FFFFFF" stroke="#0A422D" stroke-opacity="0.18"/>
+          <circle cx="18" cy="17" r="4.5" fill="#22C55E"/>
+          <text x="32" y="22" fill="#0A422D" font-family="'Plus Jakarta Sans', sans-serif" font-size="11.5" font-weight="700">HAND-PICKED TODAY • EM BYPASS</text>
         </g>
 
-        <!-- Step 3: QR Care Card -->
-        <g transform="translate(292, 258)">
-          <rect width="208" height="84" rx="14" fill="rgba(13,24,19,0.94)" stroke="rgba(245,158,11,0.45)"/>
-          <rect x="14" y="16" width="38" height="38" rx="6" fill="#FFFFFF"/>
-          <rect x="19" y="21" width="10" height="10" fill="#064E3B"/>
-          <rect x="37" y="21" width="10" height="10" fill="#064E3B"/>
-          <rect x="19" y="39" width="10" height="10" fill="#064E3B"/>
-          <rect x="33" y="35" width="12" height="12" fill="#059669"/>
-          <text x="62" y="27" fill="#FEF3C7" font-family="sans-serif" font-size="12" font-weight="700">3. QR Care Card Inside</text>
-          <text x="62" y="44" fill="#B6DDD0" font-family="sans-serif" font-size="10.5">90s video + EN/বাংলা guide</text>
-          <text x="62" y="61" fill="#34D399" font-family="monospace" font-size="9.5">Day 1–60 WhatsApp Follow-Up</text>
+        <!-- Cutoff Pill -->
+        <g transform="translate(352, 20)" filter="url(#softShadow)">
+          <rect width="164" height="34" rx="17" fill="#C85A32"/>
+          <text x="82" y="22" fill="#FFFFFF" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" text-anchor="middle">CUT-OFF: ${cutoffLabel}</text>
         </g>
 
-        <!-- Bottom Status Ribbon -->
-        <rect x="20" y="356" width="480" height="28" rx="8" fill="rgba(6,40,30,0.9)" stroke="rgba(52,211,153,0.25)"/>
-        <text x="34" y="374" fill="#A7F3D0" font-family="monospace" font-size="10.5">700084 COVERAGE: GARIA • PATULI • EM BYPASS • 7-DAY PLANT GUARANTEE</text>
+        <!-- Central Layered Botanical Specimen: Large Areca & Monstera -->
+        <!-- Rear Fronds -->
+        <g opacity="0.95">
+          <path d="M270 290 Q210 160 140 100 Q190 140 258 288 Z" fill="url(#deepFoliage)"/>
+          <path d="M270 290 Q330 150 410 90 Q350 140 282 288 Z" fill="url(#deepFoliage)"/>
+          <path d="M270 290 Q240 110 270 45 Q295 120 274 288 Z" fill="url(#deepFoliage)"/>
+        </g>
+        <!-- Mid-Layer Arched Fronds -->
+        <g>
+          <path d="M270 290 Q190 200 110 170 Q180 210 262 292 Z" fill="url(#freshFoliage)"/>
+          <path d="M270 290 Q350 190 435 160 Q360 210 278 292 Z" fill="url(#freshFoliage)"/>
+          <path d="M270 290 Q215 150 195 90 Q240 150 266 290 Z" fill="url(#freshFoliage)"/>
+          <path d="M270 290 Q325 150 350 85 Q305 150 274 290 Z" fill="url(#freshFoliage)"/>
+        </g>
+        <!-- Front Luscious Leaves -->
+        <path d="M270 290 Q240 210 200 180 Q250 230 268 292 Z" fill="#22C55E" opacity="0.85"/>
+        <path d="M270 290 Q300 210 340 175 Q290 230 272 292 Z" fill="#22C55E" opacity="0.85"/>
+
+        <!-- Authentic Bengali Terracotta Planter -->
+        <g filter="url(#softShadow)">
+          <path d="M205 285 L335 285 L318 385 C316 394 308 400 298 400 L242 400 C232 400 224 394 222 385 Z" fill="url(#terracottaPot)"/>
+          <!-- Pot Rim -->
+          <rect x="198" y="275" width="144" height="15" rx="7.5" fill="#C85A32" stroke="#B14C27" stroke-width="1.5"/>
+          <!-- Organic Soil Level -->
+          <ellipse cx="270" cy="282" rx="64" ry="7" fill="#3D2314"/>
+        </g>
+
+        <!-- Physical Jute Care Tag Attached with String -->
+        <line x1="285" y1="288" x2="330" y2="315" stroke="#C29B63" stroke-width="2"/>
+        <g transform="translate(320, 305) rotate(8)" filter="url(#softShadow)">
+          <rect width="115" height="66" rx="8" fill="#FFFFFF" stroke="#0A422D" stroke-width="1.2"/>
+          <circle cx="12" cy="12" r="3.5" fill="#FAF9F5" stroke="#C29B63" stroke-width="1.5"/>
+          <text x="12" y="32" fill="#0A422D" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" font-weight="800">QR CARE CARD</text>
+          <text x="12" y="45" fill="#C85A32" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="700">7-DAY GUARANTEE</text>
+          <text x="12" y="56" fill="#566D60" font-family="'Noto Sans Bengali', sans-serif" font-size="8">ভিডিও ও বাংলা গাইড</text>
+        </g>
+
+        <!-- Floating High-Rise Complex Badge -->
+        <g transform="translate(24, 360)" filter="url(#softShadow)">
+          <rect width="260" height="38" rx="10" fill="#FFFFFF" stroke="rgba(10,66,45,0.14)"/>
+          <text x="14" y="23" fill="#12231A" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="600">
+            Serving <tspan font-weight="800" fill="#0A422D">Sugam • Southwinds • Urbana</tspan>
+          </text>
+        </g>
       </svg>
     </div>
   `;
 }
 
 /**
- * 3-Step Visual Workflow Graphic for How It Works section.
+ * Connected 3-Step Human Botanical Journey (Order -> EM Bypass -> Toto).
  */
 export function renderWorkflowDiagramSvg() {
   return `
-    <svg viewBox="0 0 860 150" width="100%" height="auto" role="img" aria-label="Three step Garia Green Hub order flow">
-      <rect x="10" y="18" width="240" height="114" rx="16" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
-      <text x="30" y="48" fill="var(--brand-primary)" font-family="monospace" font-size="12" font-weight="700">STEP 01 • 45 SECONDS</text>
-      <text x="30" y="74" fill="var(--text-primary)" font-family="sans-serif" font-size="16" font-weight="700">Pick &amp; Send on WhatsApp</text>
-      <text x="30" y="98" fill="var(--text-muted)" font-family="sans-serif" font-size="12.5">Order saves safely before</text>
-      <text x="30" y="115" fill="var(--text-muted)" font-family="sans-serif" font-size="12.5">WhatsApp opens for UPI.</text>
+    <div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;">
+      <svg viewBox="0 0 900 170" width="100%" height="auto" role="img" aria-label="Simple 3 step Garia Green Hub order journey" style="min-width:680px;display:block;">
+        <defs>
+          <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="115%">
+            <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#12231A" flood-opacity="0.06"/>
+          </filter>
+        </defs>
 
-      <path d="M258 75 L302 75" stroke="var(--brand-primary)" stroke-width="2.5" stroke-dasharray="5 4"/>
-      <polygon points="300,69 312,75 300,81" fill="var(--brand-primary)"/>
+        <!-- Connecting Organic Botanical Vine -->
+        <path d="M 270 85 C 310 85, 330 85, 350 85 S 580 85, 620 85" fill="none" stroke="#0A422D" stroke-width="2" stroke-dasharray="6 6" opacity="0.35"/>
+        <circle cx="310" cy="85" r="4" fill="#C85A32"/>
+        <circle cx="585" cy="85" r="4" fill="#C85A32"/>
 
-      <rect x="314" y="18" width="240" height="114" rx="16" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
-      <text x="334" y="48" fill="var(--brand-primary)" font-family="monospace" font-size="12" font-weight="700">STEP 02 • POST-UPI</text>
-      <text x="334" y="74" fill="var(--text-primary)" font-family="sans-serif" font-size="16" font-weight="700">Hand-Picked at Nursery</text>
-      <text x="334" y="98" fill="var(--text-muted)" font-family="sans-serif" font-size="12.5">Healthy leaves checked at</text>
-      <text x="334" y="115" fill="var(--text-muted)" font-family="sans-serif" font-size="12.5">EM Bypass / Patuli partners.</text>
+        <!-- Step 1: Browse & Reserve -->
+        <g transform="translate(20, 20)" filter="url(#cardShadow)">
+          <rect width="250" height="130" rx="16" fill="#FFFFFF" stroke="rgba(10,66,45,0.14)"/>
+          <rect x="18" y="18" width="80" height="22" rx="11" fill="#EBF4EF"/>
+          <text x="28" y="33" fill="#0A422D" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">01 • 45 SEC</text>
+          <text x="18" y="66" fill="#12231A" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="800">Pick &amp; Pay via UPI</text>
+          <text x="18" y="88" fill="#566D60" font-family="'Inter', sans-serif" font-size="12">Order saves safely before</text>
+          <text x="18" y="106" fill="#566D60" font-family="'Inter', sans-serif" font-size="12">WhatsApp opens for payment.</text>
+        </g>
 
-      <path d="M562 75 L606 75" stroke="var(--brand-primary)" stroke-width="2.5" stroke-dasharray="5 4"/>
-      <polygon points="604,69 616,75 604,81" fill="var(--brand-primary)"/>
+        <!-- Step 2: Fresh Afternoon Sourcing -->
+        <g transform="translate(325, 20)" filter="url(#cardShadow)">
+          <rect width="250" height="130" rx="16" fill="#FFFFFF" stroke="rgba(10,66,45,0.14)"/>
+          <rect x="18" y="18" width="94" height="22" rx="11" fill="#EBF4EF"/>
+          <text x="28" y="33" fill="#0A422D" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">02 • AFTERNOON</text>
+          <text x="18" y="66" fill="#12231A" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="800">EM Bypass Hand-Pick</text>
+          <text x="18" y="88" fill="#566D60" font-family="'Inter', sans-serif" font-size="12">We verify healthy leaves &amp; roots</text>
+          <text x="18" y="106" fill="#566D60" font-family="'Inter', sans-serif" font-size="12">at partner wholesale nurseries.</text>
+        </g>
 
-      <rect x="618" y="18" width="232" height="114" rx="16" fill="var(--bg-surface)" stroke="var(--border-strong)"/>
-      <text x="638" y="48" fill="var(--accent-amber)" font-family="monospace" font-size="12" font-weight="700">STEP 03 • BY 7:00 PM</text>
-      <text x="638" y="74" fill="var(--text-primary)" font-family="sans-serif" font-size="16" font-weight="700">Toto Doorstep + QR Care</text>
-      <text x="638" y="98" fill="var(--text-muted)" font-family="sans-serif" font-size="12.5">Biodegradable bag, QR card,</text>
-      <text x="638" y="115" fill="var(--text-muted)" font-family="sans-serif" font-size="12.5">and Day 1–60 check-ins.</text>
-    </svg>
-  `;
-}
-
-/**
- * Storytelling Illustration: QR Care Card & Retention Loop.
- */
-export function renderQrLoopIllustrationSvg() {
-  return `
-    <div class="bento-card bento-card--glow" style="padding:20px;">
-      <svg viewBox="0 0 420 300" width="100%" height="auto" role="img" aria-label="QR care card bilingual guide illustration">
-        <rect x="18" y="18" width="200" height="264" rx="24" fill="var(--bg-elevated)" stroke="var(--border-strong)" stroke-width="2"/>
-        <rect x="86" y="28" width="64" height="6" rx="3" fill="var(--border-strong)"/>
-        <rect x="34" y="48" width="168" height="68" rx="12" fill="var(--brand-soft)"/>
-        <text x="46" y="74" fill="var(--brand-primary)" font-family="monospace" font-size="10.5" font-weight="700">ARECA PALM • অ্যারিকা পাম</text>
-        <text x="46" y="94" fill="var(--text-primary)" font-family="sans-serif" font-size="12" font-weight="700">90s Care Video Ready</text>
-
-        <rect x="34" y="128" width="168" height="44" rx="10" fill="var(--bg-surface)" stroke="var(--border-subtle)"/>
-        <text x="46" y="147" fill="var(--text-primary)" font-family="sans-serif" font-size="11" font-weight="600">EN / বাংলা Care Toggle</text>
-        <text x="46" y="162" fill="var(--text-muted)" font-family="sans-serif" font-size="9.5">Water &amp; balcony light tips</text>
-
-        <rect x="34" y="184" width="168" height="36" rx="9" fill="var(--brand-primary)"/>
-        <text x="52" y="206" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="700">Start Nutrients Box ₹199</text>
-
-        <rect x="34" y="230" width="168" height="34" rx="9" fill="var(--accent-amber-soft)" stroke="var(--accent-amber)"/>
-        <text x="56" y="251" fill="var(--accent-amber)" font-family="sans-serif" font-size="11" font-weight="700">Book Plant Doctor ₹99</text>
-
-        <!-- Physical QR Tag -->
-        <g transform="translate(242, 62)">
-          <rect width="158" height="176" rx="16" fill="#FFFFFF" stroke="#059669" stroke-width="2" stroke-dasharray="5 4"/>
-          <text x="26" y="28" fill="#064E3B" font-family="sans-serif" font-size="12" font-weight="800">SCAN FOR CARE</text>
-          <rect x="35" y="42" width="88" height="88" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
-          <rect x="45" y="52" width="22" height="22" fill="#064E3B"/>
-          <rect x="91" y="52" width="22" height="22" fill="#064E3B"/>
-          <rect x="45" y="98" width="22" height="22" fill="#064E3B"/>
-          <rect x="74" y="76" width="14" height="14" fill="#059669"/>
-          <rect x="93" y="96" width="18" height="18" fill="#10B981"/>
-          <text x="26" y="152" fill="#4B6356" font-family="monospace" font-size="10">7-DAY GUARANTEE</text>
+        <!-- Step 3: Evening Doorstep Toto + QR -->
+        <g transform="translate(630, 20)" filter="url(#cardShadow)">
+          <rect width="250" height="130" rx="16" fill="#FFFFFF" stroke="rgba(200,90,50,0.3)"/>
+          <rect x="18" y="18" width="94" height="22" rx="11" fill="#FDEFEA"/>
+          <text x="28" y="33" fill="#C85A32" font-family="'JetBrains Mono', monospace" font-size="10" font-weight="700">03 • BY 7:00 PM</text>
+          <text x="18" y="66" fill="#12231A" font-family="'Plus Jakarta Sans', sans-serif" font-size="15" font-weight="800">Toto Doorstep + QR</text>
+          <text x="18" y="88" fill="#566D60" font-family="'Inter', sans-serif" font-size="12">Delivered to your flat door with</text>
+          <text x="18" y="106" fill="#566D60" font-family="'Inter', sans-serif" font-size="12">bilingual QR care card &amp; guide.</text>
         </g>
       </svg>
     </div>
@@ -182,33 +187,110 @@ export function renderQrLoopIllustrationSvg() {
 }
 
 /**
- * Collection-specific crisp botanical SVG artwork used when real nursery
- * photos have not been uploaded yet (no broken URLs).
+ * QR Care & Retention Loop Illustration.
+ */
+export function renderQrLoopIllustrationSvg() {
+  return `
+    <div class="bento-card bento-card--glow" style="padding:var(--space-4);">
+      <svg viewBox="0 0 440 310" width="100%" height="auto" role="img" aria-label="QR Care Card scanning and bilingual care guide illustration">
+        <defs>
+          <filter id="guideShadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#12231A" flood-opacity="0.1"/>
+          </filter>
+        </defs>
+
+        <!-- Mobile Phone Frame showing Care Guide -->
+        <g filter="url(#guideShadow)">
+          <rect x="16" y="14" width="220" height="280" rx="22" fill="#FFFFFF" stroke="#0A422D" stroke-width="1.8"/>
+          <!-- Speaker Notch -->
+          <rect x="96" y="24" width="60" height="5" rx="2.5" fill="#DDE5E0"/>
+
+          <!-- Header Plant Banner -->
+          <rect x="30" y="42" width="192" height="70" rx="12" fill="#EBF4EF"/>
+          <text x="42" y="68" fill="#0A422D" font-family="'JetBrains Mono', monospace" font-size="10.5" font-weight="700">ARECA PALM • অ্যারিকা পাম</text>
+          <text x="42" y="86" fill="#12231A" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800">90s Video &amp; Bengali Guide</text>
+          <text x="42" y="100" fill="#566D60" font-family="'Inter', sans-serif" font-size="10">Kolkata summer watering tips</text>
+
+          <!-- Action 1: Nutrients Box -->
+          <rect x="30" y="124" width="192" height="42" rx="10" fill="#0A422D"/>
+          <text x="44" y="146" fill="#FFFFFF" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700">Monthly Nutrients Box (₹199/mo)</text>
+          <text x="44" y="158" fill="#D4F4E4" font-family="'Inter', sans-serif" font-size="9">Vermicompost + neem cake blend</text>
+
+          <!-- Action 2: Plant Doctor -->
+          <rect x="30" y="174" width="192" height="38" rx="10" fill="#FDEFEA" stroke="#C85A32"/>
+          <text x="44" y="196" fill="#C85A32" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700">Book Plant Doctor (₹99)</text>
+          <text x="44" y="206" fill="#9C3E1B" font-family="'Inter', sans-serif" font-size="9">1-on-1 WhatsApp diagnosis</text>
+
+          <!-- Action 3: Guarantee -->
+          <rect x="30" y="220" width="192" height="28" rx="8" fill="#FAF9F5" stroke="rgba(10,66,45,0.12)"/>
+          <text x="44" y="238" fill="#0A422D" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700">7-DAY TRANSIT GUARANTEE</text>
+        </g>
+
+        <!-- Physical QR Card on Right -->
+        <g transform="translate(254, 45)" filter="url(#guideShadow)">
+          <rect width="168" height="210" rx="16" fill="#FFFFFF" stroke="#C85A32" stroke-width="1.8"/>
+          <!-- Stitching / Dashed border -->
+          <rect x="8" y="8" width="152" height="194" rx="10" fill="none" stroke="#C85A32" stroke-dasharray="5 4" opacity="0.6"/>
+
+          <text x="84" y="36" fill="#0A422D" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" text-anchor="middle">GARIA GREEN HUB</text>
+          <text x="84" y="50" fill="#566D60" font-family="'Inter', sans-serif" font-size="8.5" text-anchor="middle">Scan for 90s Care Video</text>
+
+          <!-- Stylized QR matrix -->
+          <g transform="translate(39, 62)">
+            <rect width="90" height="90" rx="8" fill="#FAF9F5" stroke="#CBD5E1"/>
+            <rect x="10" y="10" width="22" height="22" fill="#0A422D"/>
+            <rect x="58" y="10" width="22" height="22" fill="#0A422D"/>
+            <rect x="10" y="58" width="22" height="22" fill="#0A422D"/>
+            <rect x="40" y="38" width="16" height="16" fill="#C85A32"/>
+            <rect x="62" y="60" width="18" height="18" fill="#0A422D"/>
+          </g>
+
+          <text x="84" y="174" fill="#C85A32" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="700" text-anchor="middle">DAY 1–60 CHECK-IN</text>
+          <text x="84" y="188" fill="#12231A" font-family="'Noto Sans Bengali', sans-serif" font-size="8.5" text-anchor="middle">সুস্থ গাছের নিশ্চয়তা</text>
+        </g>
+      </svg>
+    </div>
+  `;
+}
+
+/**
+ * Collection-Specific Botanical Artwork:
+ * Human-drawn organic leaf silhouettes with terracotta planters.
  */
 export function renderBotanicalFallbackSvg(collection = 'Starter', label = '') {
-  const paletteMap = {
-    'Pet-Safe': ['#10B981', '#047857', '#D1FAE5'],
-    'Premium & Rare': ['#8B5CF6', '#5B21B6', '#EDE9FE'],
-    'Bonsai & Specialty': ['#D97706', '#92400E', '#FEF3C7'],
-    'Medicinal & Wellness': ['#16A34A', '#14532D', '#DCFCE7'],
-    'Indoor Flowering': ['#EC4899', '#9D174D', '#FCE7F3'],
-    'Balcony & Outdoor': ['#EA580C', '#9A3412', '#FFEDD5'],
-    'Corporate Gifting': ['#0284C7', '#075985', '#E0F2FE'],
-    'Subscription Heroes': ['#0D9488', '#115E59', '#CCFBF1'],
-    'Air-Purifying': ['#059669', '#064E3B', '#D1FAE5'],
-    'Starter': ['#22C55E', '#15803D', '#DCFCE7']
+  const configs = {
+    'Pet-Safe': { c1: '#198754', c2: '#0A422D', bg: '#EBF4EF', shape: 'palm' },
+    'Premium & Rare': { c1: '#7C3AED', c2: '#0A422D', bg: '#F5F3FF', shape: 'monstera' },
+    'Bonsai & Specialty': { c1: '#C85A32', c2: '#6C2E14', bg: '#FDEFEA', shape: 'bonsai' },
+    'Medicinal & Wellness': { c1: '#15803D', c2: '#042016', bg: '#DCFCE7', shape: 'tulsi' },
+    'Indoor Flowering': { c1: '#DB2777', c2: '#0A422D', bg: '#FCE7F3', shape: 'flower' },
+    'Balcony & Outdoor': { c1: '#EA580C', c2: '#0A422D', bg: '#FFEDD5', shape: 'bougainvillea' },
+    'Corporate Gifting': { c1: '#0284C7', c2: '#0A422D', bg: '#E0F2FE', shape: 'desk' },
+    'Subscription Heroes': { c1: '#0D9488', c2: '#0A422D', bg: '#CCFBF1', shape: 'nutrients' },
+    'Air-Purifying': { c1: '#0A422D', c2: '#198754', bg: '#E8EFEA', shape: 'snake' },
+    'Starter': { c1: '#198754', c2: '#0A422D', bg: '#FAF9F5', shape: 'pothos' }
   };
-  const [c1, c2, bg] = paletteMap[collection] || paletteMap['Starter'];
+  const cfg = configs[collection] || configs['Starter'];
 
   return `
     <svg viewBox="0 0 320 240" width="100%" height="100%" role="img" aria-label="${label || collection}">
-      <rect width="320" height="240" fill="${bg}"/>
-      <circle cx="160" cy="112" r="78" fill="#FFFFFF" fill-opacity="0.55"/>
-      <path d="M160 156 C158 112, 124 78, 96 74 C120 96, 142 124, 155 156 Z" fill="${c1}"/>
-      <path d="M160 156 C162 112, 196 78, 224 74 C200 96, 178 124, 165 156 Z" fill="${c2}"/>
-      <path d="M160 156 C154 96, 154 62, 160 44 C166 62, 166 96, 162 156 Z" fill="${c1}"/>
-      <path d="M130 156 L190 156 L181 206 C179 211, 175 214, 170 214 L150 214 C145 214, 141 211, 139 206 Z" fill="#FFFFFF" stroke="${c2}" stroke-width="2.5"/>
-      <rect x="125" y="150" width="70" height="9" rx="4.5" fill="${c2}"/>
+      <rect width="320" height="240" fill="${cfg.bg}"/>
+      <circle cx="160" cy="105" r="75" fill="#FFFFFF" fill-opacity="0.6"/>
+
+      <!-- Organic Leaf Rendering -->
+      <g opacity="0.95">
+        <path d="M160 155 Q130 90 95 65 Q135 85 156 155 Z" fill="${cfg.c1}"/>
+        <path d="M160 155 Q190 90 225 65 Q185 85 164 155 Z" fill="${cfg.c2}"/>
+        <path d="M160 155 Q152 75 160 38 Q168 75 162 155 Z" fill="${cfg.c1}"/>
+        <path d="M158 155 Q125 125 90 120 Q130 135 156 155 Z" fill="${cfg.c2}"/>
+        <path d="M162 155 Q195 125 230 120 Q190 135 164 155 Z" fill="${cfg.c2}"/>
+      </g>
+
+      <!-- Terracotta Pot -->
+      <path d="M125 155 L195 155 L186 208 C184 214 179 218 173 218 L147 218 C141 218 136 214 134 208 Z" fill="#C85A32"/>
+      <rect x="120" y="148" width="80" height="10" rx="5" fill="#D96E43"/>
+      <!-- Jute String Accent -->
+      <line x1="130" y1="165" x2="190" y2="165" stroke="#9C3E1B" stroke-width="1.5"/>
     </svg>
   `;
 }
