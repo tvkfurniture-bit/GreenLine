@@ -91,28 +91,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Stage public static site into _site
-        run: |
-          set -e
-          SITE_DIR="${{ needs.validate.outputs.site_dir }}"
-          rm -rf _site
-          mkdir -p _site
-          cp "$SITE_DIR/index.html" _site/
-          cp -r "$SITE_DIR/styles" _site/
-          cp -r "$SITE_DIR/js" _site/
-          chmod -R a+rX _site
-          ls -la _site
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Pages artifact (v4 direct folder upload)
-        uses: actions/upload-artifact@v4
+      - name: Upload Pages artifact (Official v3 Wrapper)
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: github-pages
-          path: ./_site/
-          retention-days: 1
-          if-no-files-found: error
+          path: './${{ needs.validate.outputs.site_dir }}/'
 
       - name: Deploy artifact to GitHub Pages
         id: deployment
