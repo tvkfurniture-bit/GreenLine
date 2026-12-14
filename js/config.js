@@ -12,7 +12,7 @@ export const FRONTEND_CONFIG = Object.freeze({
   TAGLINE: 'Zero-Inventory Botanical Studio • Kolkata 700084',
 
   // Paste your deployed Google Apps Script Web App "/exec" URL here:
-  API_BASE_URL: 'REPLACE_WITH_YOUR_APPS_SCRIPT_WEB_APP_URL',
+  API_BASE_URL: 'https://script.google.com/macros/s/AKfycbzs0JUQ8AO8fMcBNxqCIadGLrrpa18yGzGiVjRFnqoWOTUagFgfIzyxXLu5AdyXf9G8lQ/exec',
 
   TIMEZONE: 'Asia/Kolkata',
   CURRENCY_SYMBOL: '₹',
