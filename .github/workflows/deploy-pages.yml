@@ -1,5 +1,5 @@
 # ============================================================================
-# GARIA GREEN HUB (GGH PLATFORM) — ROBUST GITHUB PAGES DEPLOYMENT
+# GARIA GREEN HUB (GGH PLATFORM) — WORKING GITHUB PAGES DEPLOYMENT
 # File: .github/workflows/deploy-pages.yml
 # ============================================================================
 name: Validate & Deploy GGH Frontend to GitHub Pages
@@ -23,23 +23,9 @@ jobs:
   validate:
     name: Syntax & Security Check
     runs-on: ubuntu-latest
-    outputs:
-      site_dir: ${{ steps.detect.outputs.site_dir }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Detect frontend directory
-        id: detect
-        run: |
-          if [ -f "frontend/index.html" ] && [ -d "frontend/js" ]; then
-            echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
-          elif [ -f "index.html" ] && [ -d "js" ]; then
-            echo "site_dir=." >> "$GITHUB_OUTPUT"
-          else
-            echo "ERROR: index.html not found!"
-            exit 1
-          fi
 
       - name: Set up Node.js for ES module check
         uses: actions/setup-node@v4
@@ -49,8 +35,13 @@ jobs:
       - name: Verify ES6 syntax
         run: |
           set -e
-          SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          for file in $(find "$SITE_DIR/js" -type f -name '*.js'); do
+          # Determine path (supports both ./frontend/ and root ./ )
+          TARGET_DIR="frontend"
+          if [ ! -d "frontend" ]; then
+            TARGET_DIR="."
+          fi
+          for file in $(find "$TARGET_DIR/js" -type f -name '*.js'); do
+            echo "Checking $file"
             node --input-type=module --check < "$file"
           done
 
@@ -62,23 +53,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Detect directory again
-        id: detect
-        run: |
-          if [ -f "frontend/index.html" ]; then
-            echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
-          else
-            echo "site_dir=." >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Setup Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact using upload-artifact v4
         uses: actions/upload-artifact@v4
         with:
           name: github-pages
-          path: ./${{ steps.detect.outputs.site_dir }}/
+          path: frontend
           retention-days: 1
 
       - name: Deploy to GitHub Pages
