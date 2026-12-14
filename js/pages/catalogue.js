@@ -2,6 +2,7 @@
  * ============================================================================
  * GARIA GREEN HUB (GGH PLATFORM) — CATALOGUE, PLANT DETAIL, INNER CIRCLE & CART
  * File: frontend/js/pages/catalogue.js
+ * Visual Identity: "Editorial Bio-Luxe & Tactile Botanical"
  * ============================================================================
  */
 
@@ -27,7 +28,7 @@ function clearActiveTimers() {
 function petSafeBadgeHtml(petSafe) {
   if (petSafe === 'Yes') return '<span class="pill pill-verified">Pet-Safe: Yes</span>';
   if (petSafe === 'No') return '<span class="pill pill-danger">Pet-Safe: No</span>';
-  return '<span class="pill pill-amber">Pet-Safe: Unverified</span>';
+  return '<span class="pill pill-terracotta">Pet-Safe: Unverified</span>';
 }
 
 function getEffectivePlantPrice(p) {
@@ -49,11 +50,13 @@ function renderPlantCardHtml(p) {
           : renderBotanicalFallbackSvg(p.collection, p.name_en)}
         <div class="plant-media-badges">
           ${petSafeBadgeHtml(p.pet_safe)}
-          ${hasFlash ? `<span class="pill pill-amber">Flash: ${escapeHtml(p.flash_qty_cap)} left</span>` : `<span class="pill">${escapeHtml(p.care_level)}</span>`}
+          ${hasFlash
+            ? `<span class="pill pill-terracotta">Flash: ${escapeHtml(p.flash_qty_cap)} left</span>`
+            : `<span class="pill">${escapeHtml(p.care_level)} Care</span>`}
         </div>
       </a>
       <div class="plant-body">
-        <div class="text-xs text-muted">${escapeHtml(p.collection)}</div>
+        <div class="text-xs text-muted" style="letter-spacing:0.02em;">${escapeHtml(p.collection)}</div>
         <a href="#plant/${escapeHtml(p.id)}">
           <h3 class="plant-title">${escapeHtml(p.name_en)}</h3>
         </a>
@@ -78,7 +81,7 @@ function renderPlantCardHtml(p) {
 
 /**
  * 1. PUBLIC 100-PLANT & BUNDLE CATALOGUE
- * (Non-destructive search filtering protects mobile virtual keyboard focus)
+ * (Non-destructive search filtering preserves mobile virtual keyboard focus)
  */
 export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = {}) {
   clearActiveTimers();
@@ -95,26 +98,26 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
   mountEl.innerHTML = `
     <section class="section-pad">
       <div class="container">
-        <div class="section-header" style="margin-bottom:var(--space-6);">
+        <div class="section-header">
           <span class="eyebrow">100-Plant Curated Catalogue</span>
-          <h1>Explore Apartment-Ready Plants &amp; Starter Kits</h1>
-          <p class="text-muted">Every plant shows verified pet-safety, Bengali name, care level, and transparent UPI pricing.</p>
+          <h1>Apartment-Tested Plants &amp; Starter Sets</h1>
+          <p class="text-muted">Every plant shows verified pet-safety, Bengali name, care difficulty, and transparent UPI pricing.</p>
         </div>
 
         <!-- Filter & Search Control Bar (Mounted ONCE) -->
-        <div class="bento-card mb-6" style="padding:var(--space-4);">
-          <div class="form-grid form-grid-2" style="gap:12px;margin-bottom:14px;">
+        <div class="bento-card mb-5" style="padding:var(--space-4);">
+          <div class="form-grid form-grid-2" style="gap:10px;margin-bottom:12px;">
             <input id="catSearchInput" type="search" class="input" placeholder="Search plant name (English / বাংলা), room, or benefit..." value="${escapeHtml(searchQuery)}" aria-label="Search plants" />
-            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-              <select id="catCareSelect" class="select" style="flex:1;min-width:140px;" aria-label="Filter by care level">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="catCareSelect" class="select" style="flex:1;min-width:130px;" aria-label="Filter by care level">
                 <option value="ALL" ${careFilter === 'ALL' ? 'selected' : ''}>All Care Levels</option>
                 <option value="Easy" ${careFilter === 'Easy' ? 'selected' : ''}>Easy Care</option>
                 <option value="Medium" ${careFilter === 'Medium' ? 'selected' : ''}>Medium Care</option>
                 <option value="Expert" ${careFilter === 'Expert' ? 'selected' : ''}>Expert Care</option>
               </select>
-              <label class="checkbox-row" style="padding:8px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-elevated);">
+              <label class="checkbox-row" style="padding:8px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-elevated);min-height:var(--touch-target);align-items:center;">
                 <input id="catPetSafeCheck" type="checkbox" ${petSafeOnly ? 'checked' : ''} />
-                <span class="text-xs" style="font-weight:700;">Verified Pet-Safe Only</span>
+                <span class="text-xs" style="font-weight:700;">Pet-Safe Only</span>
               </label>
             </div>
           </div>
@@ -129,15 +132,15 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
         </div>
 
         <!-- Bundles Container -->
-        <div id="catBundlesSection" class="mb-6"></div>
+        <div id="catBundlesSection" class="mb-5"></div>
 
         <!-- Count & Reset Header -->
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
           <strong id="catResultCount" class="text-sm text-secondary">0 plants shown</strong>
           <button type="button" id="btnResetFilters" class="btn btn-ghost btn-sm hidden">Clear filters</button>
         </div>
 
-        <!-- Isolated Results Grid (Updated without re-mounting input) -->
+        <!-- Isolated Results Grid -->
         <div id="catResultsContainer"></div>
       </div>
     </section>
@@ -152,19 +155,18 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
     const isDefaultFilter = selectedCollection === 'ALL' && !searchQuery && !petSafeOnly && careFilter === 'ALL';
     resetBtn?.classList.toggle('hidden', isDefaultFilter);
 
-    // Show bundles only in default overview mode
     if (isDefaultFilter && appState.bundles.length > 0) {
       bundlesContainer.classList.remove('hidden');
       bundlesContainer.innerHTML = `
-        <h2 style="font-size:1.35rem;" class="mb-4">Curated Kits &amp; Bundles</h2>
+        <h2 style="font-size:1.3rem;" class="mb-3">Living Kits &amp; Sets</h2>
         <div class="grid-4">
           ${appState.bundles.map((b) => `
             <article class="plant-card">
               <div class="plant-media">
                 ${b.photo_url ? `<img src="${escapeHtml(b.photo_url)}" alt="${escapeHtml(b.name_en)}" loading="lazy" />` : renderBotanicalFallbackSvg('Starter', b.name_en)}
                 <div class="plant-media-badges">
-                  <span class="pill pill-info">Bundle</span>
-                  ${b.pet_safe_verified ? '<span class="pill pill-verified">Pet-Safe Verified</span>' : '<span class="pill pill-amber">Includes Non-Pet-Safe</span>'}
+                  <span class="pill pill-info">Kit</span>
+                  ${b.pet_safe_verified ? '<span class="pill pill-verified">Pet-Safe: Yes</span>' : '<span class="pill pill-terracotta">Includes Non-Pet-Safe</span>'}
                 </div>
               </div>
               <div class="plant-body">
@@ -212,7 +214,7 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
       `;
     } else {
       resultsContainer.innerHTML = `
-        <div class="bento-card text-center" style="padding:var(--space-10);">
+        <div class="bento-card text-center" style="padding:var(--space-8);">
           <h3>${appState.bootstrapLoaded ? 'No matching plants found' : 'Catalogue waiting for backend connection'}</h3>
           <p class="text-muted text-sm mb-0">
             ${appState.bootstrapLoaded
@@ -224,7 +226,6 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
     }
   }
 
-  // Non-destructive search input listener
   mountEl.querySelector('#catSearchInput')?.addEventListener('input', (e) => {
     searchQuery = e.target.value;
     updateResultsGrid();
@@ -261,7 +262,6 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
     updateResultsGrid();
   });
 
-  // Delegated Add to Bag handlers
   mountEl.addEventListener('click', (e) => {
     const plantBtn = e.target.closest('[data-add-plant]');
     if (plantBtn) {
@@ -313,10 +313,10 @@ export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
     mountEl.innerHTML = `
       <section class="section-pad">
         <div class="container text-center">
-          <div class="bento-card" style="max-width:520px;margin:0 auto;">
+          <div class="bento-card" style="max-width:500px;margin:0 auto;">
             <h2>Plant Not Found or Private Drop</h2>
-            <p class="text-muted text-sm">This plant may be an Inner Circle exclusive or inactive item.</p>
-            <a href="#catalogue" class="btn btn-primary">Back to Catalogue</a>
+            <p class="text-muted text-sm">This plant may be an Inner Circle exclusive or currently inactive.</p>
+            <a href="#catalogue" class="btn btn-primary mt-2">Back to Catalogue</a>
           </div>
         </div>
       </section>
@@ -338,51 +338,53 @@ export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
         </div>
 
         <div class="story-split" style="align-items:start;">
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            <div class="bento-card" style="padding:12px;">
+          <!-- Dual Photo Showcase (Wide & Leaf Close-Up) -->
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="bento-card" style="padding:10px;">
               <div class="plant-media" style="border-radius:14px;">
                 ${plant.photo_wide_url
                   ? `<img src="${escapeHtml(plant.photo_wide_url)}" alt="${escapeHtml(plant.name_en)} full view" />`
                   : renderBotanicalFallbackSvg(plant.collection, plant.name_en)}
                 <div class="plant-media-badges">
-                  <span class="pill">Wide View</span>
+                  <span class="pill">Full Specimen</span>
                   ${plant.rare_flag ? '<span class="pill pill-purple">Inner Circle • 1 Unit Only</span>' : ''}
                 </div>
               </div>
             </div>
 
-            <div class="bento-card" style="padding:12px;">
+            <div class="bento-card" style="padding:10px;">
               <div class="plant-media" style="border-radius:14px;aspect-ratio:16/9;">
                 ${plant.photo_closeup_url
                   ? `<img src="${escapeHtml(plant.photo_closeup_url)}" alt="${escapeHtml(plant.name_en)} leaf close-up" />`
                   : renderBotanicalFallbackSvg(plant.collection, `${plant.name_en} leaf close-up`)}
                 <div class="plant-media-badges">
-                  <span class="pill">Leaf Close-Up</span>
+                  <span class="pill">Leaf &amp; Soil Check</span>
                 </div>
               </div>
             </div>
           </div>
 
+          <!-- Product Details & Conversion Panel -->
           <div class="bento-card bento-card--glow">
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
               <span class="pill">${escapeHtml(plant.collection)}</span>
               <span class="pill pill-info">${escapeHtml(plant.care_level)} Care</span>
               ${petSafeBadgeHtml(plant.pet_safe)}
             </div>
 
             <h1>${escapeHtml(plant.name_en)}</h1>
-            <div class="plant-bn" style="font-size:1.05rem;margin-bottom:12px;">${escapeHtml(plant.name_bn)}</div>
-            <p class="text-secondary">${escapeHtml(plant.benefit)}</p>
+            <div class="plant-bn" style="font-size:1.15rem;margin-bottom:12px;">${escapeHtml(plant.name_bn)}</div>
+            <p class="text-secondary text-sm" style="line-height:1.65;">${escapeHtml(plant.benefit)}</p>
 
-            <div style="display:flex;align-items:baseline;gap:10px;margin:18px 0;">
-              <span class="price-tag" style="font-size:2rem;">${formatINR(effectivePrice)}</span>
+            <div style="display:flex;align-items:baseline;gap:10px;margin:16px 0;">
+              <span class="price-tag" style="font-size:2.1rem;">${formatINR(effectivePrice)}</span>
               ${effectivePrice < Number(plant.retail_price) ? `<span class="price-strike">${formatINR(plant.retail_price)}</span>` : ''}
-              <span class="text-xs text-muted">Ideal for: ${escapeHtml(plant.target_buyer)}</span>
+              <span class="text-xs text-muted">Best for: ${escapeHtml(plant.target_buyer)}</span>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;">
-              <button type="button" id="btnDetailAddBag" class="btn btn-primary btn-lg" style="flex:1;min-width:210px;" ${plant.is_reserved ? 'disabled' : ''}>
-                ${plant.is_reserved ? 'Currently Reserved (10-min Hold)' : 'Order via WhatsApp / Add to Bag →'}
+            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+              <button type="button" id="btnDetailAddBag" class="btn btn-terracotta btn-lg" style="flex:1 1 200px;" ${plant.is_reserved ? 'disabled' : ''}>
+                ${plant.is_reserved ? 'Currently Reserved (10-min Hold)' : 'Add to Bag &amp; Order →'}
               </button>
               <button type="button" id="btnDetailShare" class="btn btn-outline btn-lg">
                 Share Plant
@@ -390,17 +392,17 @@ export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
             </div>
 
             <div class="bento-card" style="background:var(--bg-elevated);padding:14px;">
-              <h4 style="margin-bottom:6px;">Included Care &amp; Guarantee</h4>
-              <p class="text-xs text-secondary mb-2"><strong>EN:</strong> ${escapeHtml(plant.care_guide_en)}</p>
+              <h4 style="margin-bottom:6px;font-size:0.95rem;">Care &amp; Guarantee</h4>
+              <p class="text-xs text-secondary mb-2"><strong>English:</strong> ${escapeHtml(plant.care_guide_en)}</p>
               <p class="text-xs text-secondary mb-2"><strong>বাংলা:</strong> ${escapeHtml(plant.care_guide_bn)}</p>
-              <p class="text-xs text-muted mb-0">${escapeHtml(appState.settings.guarantee_window_text)}</p>
+              <p class="text-xs text-muted mb-0" style="padding-top:6px;border-top:1px dashed var(--border-subtle);">${escapeHtml(appState.settings.guarantee_window_text)}</p>
             </div>
           </div>
         </div>
 
         ${related.length > 0 ? `
-          <div class="mt-6" style="padding-top:var(--space-8);">
-            <h2 style="font-size:1.35rem;" class="mb-4">More from ${escapeHtml(plant.collection)}</h2>
+          <div class="mt-6" style="padding-top:var(--space-6);">
+            <h2 style="font-size:1.3rem;" class="mb-4">More from ${escapeHtml(plant.collection)}</h2>
             <div class="grid-3">${related.map(renderPlantCardHtml).join('')}</div>
           </div>
         ` : ''}
@@ -448,12 +450,12 @@ export async function renderInnerCirclePage(mountEl, queryParams = {}, { onOpenC
   if (!appState.innerCircleAuthorized) {
     mountEl.innerHTML = `
       <section class="section-pad">
-        <div class="container text-center" style="max-width:560px;">
+        <div class="container text-center" style="max-width:520px;">
           <div class="bento-card bento-card--glow">
-            <span class="pill pill-purple mb-3">Members-Only Drop</span>
+            <span class="pill pill-purple mb-3">Members-Only Vault</span>
             <h2>Inner Circle Rare &amp; Bonsai Vault</h2>
             <p class="text-sm text-secondary">
-              Rare single-specimen plants and bonsai are shared exclusively via private links in our Inner Circle WhatsApp group (unlocked after 3+ orders).
+              Single-specimen collector plants and aged bonsai are shared exclusively via private link in our Inner Circle WhatsApp group (unlocked after 3+ deliveries).
             </p>
             <div class="form-group mt-4" style="text-align:left;">
               <label class="form-label" for="icTokenInput">Have an Inner Circle Passcode?</label>
@@ -481,7 +483,7 @@ export async function renderInnerCirclePage(mountEl, queryParams = {}, { onOpenC
         <div class="section-header">
           <span class="pill pill-purple mb-2">Inner Circle Unlocked • 1-Unit Pre-Paid Reservations</span>
           <h1>Rare Specimens &amp; Bonsai Vault</h1>
-          <p class="text-muted">Reserving places a ${escapeHtml(appState.settings.rare_hold_minutes || 10)}-minute hold while you send UPI confirmation on WhatsApp.</p>
+          <p class="text-muted">Reserving locks the plant for ${escapeHtml(appState.settings.rare_hold_minutes || 10)} minutes while you complete UPI confirmation on WhatsApp.</p>
         </div>
 
         <div class="grid-3">
@@ -499,7 +501,7 @@ export async function renderInnerCirclePage(mountEl, queryParams = {}, { onOpenC
                 <div class="plant-bn">${escapeHtml(p.name_bn)}</div>
                 <p class="plant-benefit">${escapeHtml(p.benefit)}</p>
                 ${p.is_reserved ? `
-                  <div class="pill pill-amber mb-2" data-rare-timer="${escapeHtml(p.reserved_until)}">
+                  <div class="pill pill-terracotta mb-2" data-rare-timer="${escapeHtml(p.reserved_until)}">
                     Held — releases in ${getCountdownToIso(p.reserved_until).label}
                   </div>
                 ` : ''}
@@ -546,7 +548,7 @@ export async function renderInnerCirclePage(mountEl, queryParams = {}, { onOpenC
 }
 
 /**
- * 4. SLIDE-OVER CART & SAVE-FIRST WHATSAPP CHECKOUT DRAWER
+ * 4. SLIDE-OVER / BOTTOM-SHEET CART & SAVE-FIRST WHATSAPP CHECKOUT
  */
 export function renderCartDrawerContent(bodyEl, { onCloseCart } = {}) {
   const totals = getCartTotals();
@@ -557,8 +559,8 @@ export function renderCartDrawerContent(bodyEl, { onCloseCart } = {}) {
     bodyEl.innerHTML = `
       <div class="text-center" style="padding:var(--space-8) var(--space-2);">
         <h3>Your Plant Bag is Empty</h3>
-        <p class="text-sm text-muted">Pick an indoor plant or curated kit for same-evening Toto delivery across Garia &amp; EM Bypass.</p>
-        <a href="#catalogue" id="btnCartBrowse" class="btn btn-primary mt-2">Browse 100 Plants →</a>
+        <p class="text-sm text-muted">Choose healthy indoor or balcony plants for same-evening Toto delivery across Garia, Patuli &amp; EM Bypass.</p>
+        <a href="#catalogue" id="btnCartBrowse" class="btn btn-primary mt-3">Browse 100 Plants →</a>
       </div>
     `;
     bodyEl.querySelector('#btnCartBrowse')?.addEventListener('click', () => {
@@ -568,53 +570,56 @@ export function renderCartDrawerContent(bodyEl, { onCloseCart } = {}) {
   }
 
   bodyEl.innerHTML = `
-    <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px;">
+    <!-- Cart Items List with Large 40px Steppers -->
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
       ${appState.cart.map((item) => `
-        <div class="bento-card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <div class="bento-card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
           <div style="min-width:0;">
-            <strong class="text-sm" style="display:block;">${escapeHtml(item.name)}</strong>
-            <span class="mono-num text-xs text-muted">${formatINR(item.price)} each ${item.rareFlag ? '• Rare (Max 1)' : ''}</span>
+            <strong class="text-sm" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.name)}</strong>
+            <span class="mono-num text-xs text-muted">${formatINR(item.price)} each ${item.rareFlag ? '• 1 Unit Reserve' : ''}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button type="button" class="btn btn-outline btn-sm" style="min-height:32px;padding:0 10px;" data-qty-delta="-1" data-type="${escapeHtml(item.itemType)}" data-id="${escapeHtml(item.itemId)}">−</button>
-            <span class="mono-num text-sm" style="min-width:22px;text-align:center;">${item.qty}</span>
-            <button type="button" class="btn btn-outline btn-sm" style="min-height:32px;padding:0 10px;" data-qty-delta="1" data-type="${escapeHtml(item.itemType)}" data-id="${escapeHtml(item.itemId)}" ${item.rareFlag ? 'disabled' : ''}>+</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn btn-outline" style="min-height:36px;width:36px;padding:0;font-size:1.1rem;" data-qty-delta="-1" data-type="${escapeHtml(item.itemType)}" data-id="${escapeHtml(item.itemId)}" aria-label="Decrease quantity">−</button>
+            <span class="mono-num" style="min-width:22px;text-align:center;font-weight:700;">${item.qty}</span>
+            <button type="button" class="btn btn-outline" style="min-height:36px;width:36px;padding:0;font-size:1.1rem;" data-qty-delta="1" data-type="${escapeHtml(item.itemType)}" data-id="${escapeHtml(item.itemId)}" ${item.rareFlag ? 'disabled' : ''} aria-label="Increase quantity">+</button>
           </div>
         </div>
       `).join('')}
     </div>
 
-    <div class="bento-card" style="background:var(--bg-elevated);padding:14px;margin-bottom:18px;">
+    <!-- Pricing Breakdown with Free Delivery Progress -->
+    <div class="bento-card" style="background:var(--bg-elevated);padding:14px;margin-bottom:16px;">
       <div style="display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:4px;">
         <span>Plants Subtotal</span>
         <span class="mono-num">${formatINR(totals.subtotal)}</span>
       </div>
       <div style="display:flex;justify-content:space-between;font-size:0.9rem;margin-bottom:6px;">
-        <span>Toto Delivery Fee</span>
+        <span>Doorstep Toto Delivery</span>
         <span class="mono-num">${totals.deliveryFee === 0 ? 'FREE' : formatINR(totals.deliveryFee)}</span>
       </div>
       ${totals.freeDeliveryRemaining > 0
-        ? `<div class="text-xs text-brand mb-2">Add ${formatINR(totals.freeDeliveryRemaining)} more for FREE delivery!</div>`
-        : `<div class="text-xs text-brand mb-2">Unlocked FREE Toto delivery!</div>`}
-      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem;border-top:1px solid var(--border-subtle);padding-top:8px;">
+        ? `<div class="text-xs text-terracotta mb-2" style="font-weight:600;">Add ${formatINR(totals.freeDeliveryRemaining)} more for FREE Toto delivery!</div>`
+        : `<div class="text-xs text-brand mb-2" style="font-weight:700;">✓ Unlocked FREE Toto Delivery!</div>`}
+      <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1.15rem;border-top:1px solid var(--border-subtle);padding-top:8px;">
         <span>Total Payable (UPI)</span>
-        <span class="mono-num">${formatINR(totals.total)}</span>
+        <span class="mono-num text-brand">${formatINR(totals.total)}</span>
       </div>
     </div>
 
+    <!-- Save-First Checkout Form -->
     <form id="checkoutForm" class="form-grid" novalidate>
       <div class="form-group">
         <label class="form-label" for="coName">Your Full Name *</label>
         <input id="coName" type="text" class="input" required placeholder="e.g., Ananya Chatterjee" />
       </div>
       <div class="form-group">
-        <label class="form-label" for="coPhone">10-Digit WhatsApp Number *</label>
+        <label class="form-label" for="coPhone">10-Digit WhatsApp Mobile *</label>
         <input id="coPhone" type="tel" class="input" required placeholder="98XXXXXXXX" maxlength="13" />
       </div>
       <div class="form-group">
         <label class="form-label" for="coComplex">Apartment Complex *</label>
         <select id="coComplex" class="select" required>
-          <option value="">Select complex...</option>
+          <option value="">Select your complex...</option>
           ${complexes.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}
         </select>
       </div>
@@ -640,21 +645,21 @@ export function renderCartDrawerContent(bodyEl, { onCloseCart } = {}) {
           <option value="tomorrow">Tomorrow Evening (by 7 PM)</option>
         </select>
         ${!cutoffInfo.isBeforeCutoff
-          ? `<small class="text-xs" style="color:var(--accent-amber);">It is past ${escapeHtml(appState.settings.cutoff_time)} IST — orders confirmed now schedule automatically for tomorrow evening.</small>`
+          ? `<small class="text-xs text-terracotta">Past ${escapeHtml(appState.settings.cutoff_time)} IST cut-off — orders placed now deliver tomorrow evening.</small>`
           : ''}
       </div>
 
       <div class="form-group">
-        <label class="form-label" for="coNotes">Delivery Note (Optional)</label>
-        <input id="coNotes" type="text" class="input" placeholder="Gate security note or gift message" />
+        <label class="form-label" for="coNotes">Delivery Instructions (Optional)</label>
+        <input id="coNotes" type="text" class="input" placeholder="Gate pass note or gift message" />
       </div>
 
       <label class="checkbox-row">
         <input id="coConsent" type="checkbox" required checked />
-        <span class="text-xs">I consent to receiving WhatsApp order updates &amp; plant care reminders from Garia Green Hub (DPDP Act 2023).</span>
+        <span class="text-xs">I consent to WhatsApp delivery coordination and plant care check-ins (DPDP Act 2023).</span>
       </label>
 
-      <button type="submit" id="btnSubmitOrder" class="btn btn-primary btn-lg btn-block">
+      <button type="submit" id="btnSubmitOrder" class="btn btn-terracotta btn-lg btn-block" style="margin-top:var(--space-2);">
         Save Order &amp; Open WhatsApp →
       </button>
     </form>
@@ -700,20 +705,20 @@ export function renderCartDrawerContent(bodyEl, { onCloseCart } = {}) {
       const res = await gghApi.submitOrder(payload);
       clearCart();
       bodyEl.innerHTML = `
-        <div class="bento-card bento-card--glow text-center">
-          <span class="pill pill-verified mb-3">Order Saved Safely</span>
-          <h3>Order ${escapeHtml(res.orderId)} Received!</h3>
+        <div class="bento-card bento-card--glow text-center" style="padding:var(--space-6) var(--space-4);">
+          <span class="pill pill-verified mb-2">Order Saved Safely</span>
+          <h3 style="margin-bottom:4px;">Order ${escapeHtml(res.orderId)} Received!</h3>
           <p class="text-sm text-secondary">
             Scheduled Delivery: <strong>${escapeHtml(res.deliveryDate)}</strong>
-            ${res.cutoffApplied ? '<br/><span class="text-xs">(Next-day delivery applied past 4 PM cut-off)</span>' : ''}
+            ${res.cutoffApplied ? '<br/><span class="text-xs text-terracotta">(Next-day delivery applied past 4 PM cut-off)</span>' : ''}
           </p>
-          <p class="mono-num" style="font-size:1.35rem;font-weight:700;">Total: ${formatINR(res.totalAmount)}</p>
-          ${res.rareHoldMinutes ? `<p class="text-xs pill pill-purple">1-Unit Rare Hold Active for ${res.rareHoldMinutes} mins</p>` : ''}
+          <div class="price-tag text-brand mb-2" style="font-size:1.6rem;">${formatINR(res.totalAmount)}</div>
+          ${res.rareHoldMinutes ? `<div class="pill pill-purple mb-2">1-Unit Rare Hold: ${res.rareHoldMinutes} mins</div>` : ''}
           <p class="text-xs text-muted mt-2">
-            Tap below to send this order on WhatsApp and receive our UPI payment link.
+            Tap below to send this order summary on WhatsApp and receive our UPI payment link.
           </p>
-          <a href="${escapeHtml(res.whatsappUrl)}" target="_blank" rel="noopener" class="btn btn-primary btn-lg btn-block mt-3">
-            Open WhatsApp to Confirm &amp; Pay →
+          <a href="${escapeHtml(res.whatsappUrl)}" target="_blank" rel="noopener" class="btn btn-terracotta btn-lg btn-block mt-3">
+            Open WhatsApp to Pay &amp; Confirm →
           </a>
           <a href="#my-orders" class="btn btn-outline btn-sm btn-block mt-3" id="btnTrackAfterOrder">
             Track Order Status
