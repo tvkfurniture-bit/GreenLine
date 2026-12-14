@@ -17,6 +17,10 @@ import {
   showToast
 } from '../utils.js';
 
+function asBool(v) {
+  return v === true || v === 1 || String(v).trim().toLowerCase() === 'true';
+}
+
 /**
  * 1. CRM, TODAY'S MESSAGES (DAY 1–60) & TEMPLATE EDITOR
  */
@@ -38,13 +42,85 @@ export async function renderAdminCrmAndMessagesTab(mountEl) {
     }
   }
 
-  function render(fupData, customers, templates) {
-    const due = fupData.dueToday || [];
+  function renderCustomerListHtml(customers) {
     const filteredCusts = customers.filter((c) => {
       if (!custSearch) return true;
       const hay = `${c.name} ${c.phone} ${c.complex} ${c.segment_tags}`.toLowerCase();
       return hay.includes(custSearch.toLowerCase());
     });
+
+    if (filteredCusts.length === 0) {
+      return '<div class="bento-card text-muted">No matching customers found.</div>';
+    }
+
+    return `
+      <div class="grid-2">
+        ${filteredCusts.map((c) => `
+          <article class="bento-card">
+            <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+              <div>
+                <h4 style="margin:0;">${escapeHtml(c.name)}</h4>
+                <div class="mono-num text-xs text-brand">${escapeHtml(c.phone)}</div>
+                <div class="text-xs text-muted">${escapeHtml(c.complex)} ${c.tower ? 'T-' + escapeHtml(c.tower) : ''} Flat ${escapeHtml(c.flat)}</div>
+              </div>
+              <span class="pill pill-info">${escapeHtml(c.upsellStage)}</span>
+            </div>
+
+            <div class="mono-num text-xs mt-2" style="display:flex;gap:12px;flex-wrap:wrap;">
+              <span>Orders: <strong>${c.order_count || 0}</strong></span>
+              <span>Spent: <strong>${formatINR(c.total_spent || 0)}</strong></span>
+              <span>QR Scans: <strong>${c.qrScanCount || 0}</strong></span>
+            </div>
+
+            <div class="text-xs text-secondary mt-2">
+              <strong>Plants:</strong> ${escapeHtml((c.plantsOwned || []).join(', ') || 'None yet')}
+            </div>
+            <div class="text-xs text-secondary mt-1">
+              <strong>Subs:</strong> ${escapeHtml((c.activeSubscriptions || []).join(', ') || 'None')}
+            </div>
+
+            <div class="form-grid mt-3" style="gap:8px;">
+              <input type="text" class="input" style="min-height:36px;font-size:0.82rem;" data-cust-tags="${escapeHtml(c.id)}" value="${escapeHtml(c.segment_tags)}" placeholder="Tags: pet owner, health-conscious, aesthetic collector, corporate" />
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                <label class="checkbox-row text-xs">
+                  <input type="checkbox" data-cust-ic="${escapeHtml(c.id)}" ${asBool(c.inner_circle) ? 'checked' : ''} />
+                  <span>Inner Circle</span>
+                </label>
+                <label class="checkbox-row text-xs">
+                  <input type="checkbox" data-cust-cod="${escapeHtml(c.id)}" ${asBool(c.cod_allowed) ? 'checked' : ''} />
+                  <span>Allow COD (Rule 4)</span>
+                </label>
+                <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" data-save-cust="${escapeHtml(c.id)}">Save</button>
+              </div>
+            </div>
+          </article>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function bindCustomerCardEvents(containerEl) {
+    containerEl.querySelectorAll('[data-save-cust]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const cid = b.getAttribute('data-save-cust');
+        try {
+          await gghApi.updateCustomer({
+            customerId: cid,
+            segment_tags: containerEl.querySelector(`[data-cust-tags="${cid}"]`)?.value || '',
+            inner_circle: containerEl.querySelector(`[data-cust-ic="${cid}"]`)?.checked,
+            cod_allowed: containerEl.querySelector(`[data-cust-cod="${cid}"]`)?.checked
+          });
+          showToast('Customer profile updated.');
+          await refresh();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+  }
+
+  function render(fupData, customers, templates) {
+    const due = fupData.dueToday || [];
 
     mountEl.innerHTML = `
       <div class="chip-scroll mb-5">
@@ -61,11 +137,9 @@ export async function renderAdminCrmAndMessagesTab(mountEl) {
 
       ${subTab === 'messages' ? `
         <div class="bento-card mb-4">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <div>
-              <h3 style="margin:0;">Today's WhatsApp Follow-Up Queue</h3>
-              <span class="text-xs text-muted">Manual 1-tap send keeps WhatsApp cost at ₹0 and protects your personal connection. (${fupData.upcomingCount || 0} upcoming later)</span>
-            </div>
+          <div>
+            <h3 style="margin:0;">Today's WhatsApp Follow-Up Queue</h3>
+            <span class="text-xs text-muted">Manual 1-tap send keeps WhatsApp cost at ₹0 and protects your personal connection. (${fupData.upcomingCount || 0} upcoming later)</span>
           </div>
         </div>
         ${due.length === 0 ? '<div class="bento-card text-muted">All due follow-up messages are completed for today!</div>' : `
@@ -98,48 +172,7 @@ export async function renderAdminCrmAndMessagesTab(mountEl) {
         <div class="mb-4">
           <input id="crmCustSearch" type="search" class="input" value="${escapeHtml(custSearch)}" placeholder="Search customer by name, phone, complex, or segment tag..." />
         </div>
-        <div class="grid-2">
-          ${filteredCusts.map((c) => `
-            <article class="bento-card">
-              <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
-                <div>
-                  <h4 style="margin:0;">${escapeHtml(c.name)}</h4>
-                  <div class="mono-num text-xs text-brand">${escapeHtml(c.phone)}</div>
-                  <div class="text-xs text-muted">${escapeHtml(c.complex)} ${c.tower ? 'T-' + escapeHtml(c.tower) : ''} Flat ${escapeHtml(c.flat)}</div>
-                </div>
-                <span class="pill pill-info">${escapeHtml(c.upsellStage)}</span>
-              </div>
-
-              <div class="mono-num text-xs mt-2" style="display:flex;gap:12px;flex-wrap:wrap;">
-                <span>Orders: <strong>${c.order_count || 0}</strong></span>
-                <span>Spent: <strong>${formatINR(c.total_spent || 0)}</strong></span>
-                <span>QR Scans: <strong>${c.qrScanCount || 0}</strong></span>
-              </div>
-
-              <div class="text-xs text-secondary mt-2">
-                <strong>Plants:</strong> ${escapeHtml((c.plantsOwned || []).join(', ') || 'None yet')}
-              </div>
-              <div class="text-xs text-secondary mt-1">
-                <strong>Subs:</strong> ${escapeHtml((c.activeSubscriptions || []).join(', ') || 'None')}
-              </div>
-
-              <div class="form-grid mt-3" style="gap:8px;">
-                <input type="text" class="input" style="min-height:36px;font-size:0.82rem;" data-cust-tags="${escapeHtml(c.id)}" value="${escapeHtml(c.segment_tags)}" placeholder="Tags: pet owner, health-conscious, aesthetic collector, corporate" />
-                <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-                  <label class="checkbox-row text-xs">
-                    <input type="checkbox" data-cust-ic="${escapeHtml(c.id)}" ${c.inner_circle ? 'checked' : ''} />
-                    <span>Inner Circle</span>
-                  </label>
-                  <label class="checkbox-row text-xs">
-                    <input type="checkbox" data-cust-cod="${escapeHtml(c.id)}" ${c.cod_allowed ? 'checked' : ''} />
-                    <span>Allow COD (Rule 4)</span>
-                  </label>
-                  <button type="button" class="btn btn-outline btn-sm" style="margin-left:auto;" data-save-cust="${escapeHtml(c.id)}">Save</button>
-                </div>
-              </div>
-            </article>
-          `).join('')}
-        </div>
+        <div id="crmCustList">${renderCustomerListHtml(customers)}</div>
       ` : ''}
 
       ${subTab === 'templates' ? `
@@ -168,13 +201,16 @@ export async function renderAdminCrmAndMessagesTab(mountEl) {
       });
     });
 
+    const custListEl = mountEl.querySelector('#crmCustList');
+    if (custListEl) {
+      bindCustomerCardEvents(custListEl);
+    }
+
     mountEl.querySelector('#crmCustSearch')?.addEventListener('input', (e) => {
       custSearch = e.target.value;
-      render(fupData, customers, templates);
-      const inp = mountEl.querySelector('#crmCustSearch');
-      if (inp) {
-        inp.focus();
-        inp.setSelectionRange(custSearch.length, custSearch.length);
+      if (custListEl) {
+        custListEl.innerHTML = renderCustomerListHtml(customers);
+        bindCustomerCardEvents(custListEl);
       }
     });
 
@@ -198,24 +234,6 @@ export async function renderAdminCrmAndMessagesTab(mountEl) {
             rendered_message: edited
           });
           showToast(isSkip ? 'Follow-up skipped.' : 'Follow-up marked Done!');
-          await refresh();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      });
-    });
-
-    mountEl.querySelectorAll('[data-save-cust]').forEach((b) => {
-      b.addEventListener('click', async () => {
-        const cid = b.getAttribute('data-save-cust');
-        try {
-          await gghApi.updateCustomer({
-            customerId: cid,
-            segment_tags: mountEl.querySelector(`[data-cust-tags="${cid}"]`)?.value || '',
-            inner_circle: mountEl.querySelector(`[data-cust-ic="${cid}"]`)?.checked,
-            cod_allowed: mountEl.querySelector(`[data-cust-cod="${cid}"]`)?.checked
-          });
-          showToast('Customer profile updated.');
           await refresh();
         } catch (err) {
           showToast(err.message, 'error');
@@ -281,6 +299,8 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
   }
 
   function render(data) {
+    const subs = data.subscriptions || [];
+
     mountEl.innerHTML = `
       <div class="grid-4 mb-6">
         <div class="kpi-card">
@@ -301,7 +321,34 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
         </div>
       </div>
 
-      <!-- Service Bookings & Subscription Renewals -->
+      <!-- Recurring Subscriptions Lifecycle Controls (DEF-004 Fix) -->
+      <div class="bento-card mb-6">
+        <h3 class="mb-3">Recurring Subscriptions (${subs.length})</h3>
+        <div class="grid-2">
+          ${subs.map((sub) => `
+            <div class="bento-card" style="background:var(--bg-elevated);padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong>${escapeHtml(sub.service_name)}</strong>
+                <span class="pill ${sub.status === 'Active' ? 'pill-verified' : sub.status === 'Paused' ? 'pill-amber' : 'pill-danger'}">${escapeHtml(sub.status)}</span>
+              </div>
+              <div class="text-xs text-muted mt-1">
+                ${escapeHtml(sub.customerName)} (${escapeHtml(sub.complex)}) • <strong class="mono-num">${formatINR(sub.price)}</strong> • Billing Day: ${escapeHtml(sub.billing_day)} • Next Due: <strong>${escapeHtml(sub.next_due_date)}</strong>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn btn-primary btn-sm" data-sub-paid="${escapeHtml(sub.id)}">Mark Cycle Paid ✓</button>
+                ${sub.status === 'Active'
+                  ? `<button type="button" class="btn btn-outline btn-sm" data-sub-status="Paused" data-sub-id="${escapeHtml(sub.id)}">Pause</button>`
+                  : `<button type="button" class="btn btn-outline btn-sm" data-sub-status="Active" data-sub-id="${escapeHtml(sub.id)}">Activate</button>`}
+                ${sub.status !== 'Cancelled'
+                  ? `<button type="button" class="btn btn-ghost btn-sm" data-sub-status="Cancelled" data-sub-id="${escapeHtml(sub.id)}">Cancel</button>`
+                  : ''}
+              </div>
+            </div>
+          `).join('') || '<p class="text-sm text-muted mb-0">No subscriptions created yet.</p>'}
+        </div>
+      </div>
+
+      <!-- Service Bookings & Subscription UPI Cycles -->
       <div class="bento-card mb-6">
         <h3 class="mb-3">Service Bookings &amp; Subscription UPI Cycles</h3>
         <div class="grid-2">
@@ -335,7 +382,7 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
               </div>
               <div class="text-xs text-muted mt-1">${escapeHtml(bp.complex)} • Light: ${escapeHtml(bp.light_direction || '-')} • Size: ${escapeHtml(bp.dimensions || '-')}</div>
               <div class="mono-num text-xs mt-2">
-                Quote: ${formatINR(bp.quote_amount)} | Advance: ${formatINR(bp.advance_paid)} (${bp.advance_verified ? 'Verified' : 'Unverified'}) | Founder Fee: ${formatINR(bp.founder_fee)} | Gardener: ${formatINR(bp.gardener_payout)}
+                Quote: ${formatINR(bp.quote_amount)} | Advance: ${formatINR(bp.advance_paid)} (${asBool(bp.advance_verified) ? 'Verified' : 'Unverified'}) | Founder Fee: ${formatINR(bp.founder_fee)} | Gardener: ${formatINR(bp.gardener_payout)}
               </div>
               <button type="button" class="btn btn-outline btn-sm mt-3" data-edit-balcony="${escapeHtml(bp.id)}">Manage Project &amp; Photos</button>
             </div>
@@ -351,7 +398,7 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
             <div class="bento-card" style="background:var(--bg-elevated);padding:14px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong>${escapeHtml(cl.company_name)} (${cl.qty} boxes)</strong>
-                <span class="pill ${cl.payment_verified ? 'pill-verified' : 'pill-amber'}">${escapeHtml(cl.status)}</span>
+                <span class="pill ${asBool(cl.payment_verified) ? 'pill-verified' : 'pill-amber'}">${escapeHtml(cl.status)}</span>
               </div>
               <div class="text-xs text-muted mt-1">HR: ${escapeHtml(cl.hr_contact_name)} (${escapeHtml(cl.phone)}) • Target: ${escapeHtml(cl.delivery_date || 'TBD')}</div>
               <div class="mono-num text-sm text-brand mt-2">Quote: ${formatINR(cl.total_quote)} (${cl.discount_pct}% bulk discount)</div>
@@ -360,7 +407,7 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
                   ${['Lead', 'Quoted', 'Verified', 'Dispatched', 'Closed'].map((s) => `<option ${cl.status === s ? 'selected' : ''}>${s}</option>`).join('')}
                 </select>
                 <label class="checkbox-row text-xs">
-                  <input type="checkbox" data-corp-paid="${escapeHtml(cl.id)}" ${cl.payment_verified ? 'checked' : ''} />
+                  <input type="checkbox" data-corp-paid="${escapeHtml(cl.id)}" ${asBool(cl.payment_verified) ? 'checked' : ''} />
                   <span>Paid</span>
                 </label>
                 <button type="button" class="btn btn-primary btn-sm" data-save-corp="${escapeHtml(cl.id)}">Save</button>
@@ -370,6 +417,36 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
         </div>
       </div>
     `;
+
+    mountEl.querySelectorAll('[data-sub-paid]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        try {
+          await gghApi.updateSubscription({
+            subscriptionId: b.getAttribute('data-sub-paid'),
+            markPaidCycle: true
+          });
+          showToast('Subscription cycle marked paid & next due date advanced 30 days.');
+          await refresh();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
+
+    mountEl.querySelectorAll('[data-sub-status]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        try {
+          await gghApi.updateSubscription({
+            subscriptionId: b.getAttribute('data-sub-id'),
+            status: b.getAttribute('data-sub-status')
+          });
+          showToast('Subscription status updated.');
+          await refresh();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    });
 
     mountEl.querySelectorAll('[data-verify-srv]').forEach((b) => {
       b.addEventListener('click', async () => {
@@ -426,7 +503,7 @@ export async function renderAdminGrowthPipelinesTab(mountEl) {
               </div>
             </div>
             <label class="checkbox-row">
-              <input id="ebAdvVer" type="checkbox" ${bp.advance_verified ? 'checked' : ''} />
+              <input id="ebAdvVer" type="checkbox" ${asBool(bp.advance_verified) ? 'checked' : ''} />
               <span class="text-xs">Advance Payment Verified (Required before In Progress)</span>
             </label>
             <div class="form-grid form-grid-2">
@@ -502,6 +579,7 @@ export async function renderAdminNurseriesAndCatalogueTab(mountEl) {
   mountEl.innerHTML = '<div class="skeleton-card"></div>';
   let subTab = 'nurseries';
   let plantSearch = '';
+  let showAllPlants = false;
 
   async function refresh() {
     try {
@@ -515,12 +593,144 @@ export async function renderAdminNurseriesAndCatalogueTab(mountEl) {
     }
   }
 
-  function render(hub, cat) {
-    const nurseries = hub.nurseries || [];
-    const products = (cat.products || []).filter((p) => {
+  function renderPlantCardsHtml(allProducts) {
+    const filtered = allProducts.filter((p) => {
       if (!plantSearch) return true;
       return `${p.id} ${p.name_en} ${p.name_bn} ${p.collection}`.toLowerCase().includes(plantSearch.toLowerCase());
     });
+    const visible = (showAllPlants || plantSearch) ? filtered : filtered.slice(0, 40);
+
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <span class="text-xs text-muted">Showing ${visible.length} of ${filtered.length} matching plants</span>
+        ${(!showAllPlants && !plantSearch && filtered.length > 40)
+          ? '<button type="button" id="btnShowAllPlants" class="btn btn-outline btn-sm">Show All ' + filtered.length + ' Plants</button>'
+          : ''}
+      </div>
+      <div class="grid-2">
+        ${visible.map((p) => `
+          <div class="bento-card" style="padding:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="text-sm">${escapeHtml(p.id)} • ${escapeHtml(p.name_en)}</strong>
+              <span class="mono-num text-brand">${formatINR(p.retail_price)}</span>
+            </div>
+            <div class="text-xs text-muted">
+              ${escapeHtml(p.name_bn)} • ${escapeHtml(p.collection)} • Est Cost: ${formatINR(p.nursery_cost_est || 0)} • Pet-Safe: <strong>${escapeHtml(p.pet_safe)}</strong>
+              ${asBool(p.rare_flag) ? ' • RARE' : ''} ${!asBool(p.active) ? ' • INACTIVE' : ''}
+            </div>
+            <button type="button" class="btn btn-outline btn-sm mt-2" data-edit-prod="${escapeHtml(p.id)}">Edit Price / Cost / Photos / Pet Flag</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function bindPlantListEvents(containerEl, cat) {
+    containerEl.querySelector('#btnShowAllPlants')?.addEventListener('click', () => {
+      showAllPlants = true;
+      containerEl.innerHTML = renderPlantCardsHtml(cat.products || []);
+      bindPlantListEvents(containerEl, cat);
+    });
+
+    containerEl.querySelectorAll('[data-edit-prod]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const p = (cat.products || []).find((x) => x.id === b.getAttribute('data-edit-prod'));
+        if (!p) return;
+        let wideImg = null;
+        let closeImg = null;
+        openModal(`Edit ${p.id} — ${p.name_en}`, `
+          <form id="editProdForm" class="form-grid">
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Retail Price ₹</label>
+                <input id="epPrice" type="number" class="input" value="${Number(p.retail_price)}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Est. Nursery Cost ₹</label>
+                <input id="epCost" type="number" class="input" value="${Number(p.nursery_cost_est || 0)}" />
+              </div>
+            </div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Pet-Safe (ASPCA Verified)</label>
+                <select id="epPet" class="select">
+                  ${['Yes', 'No', 'Unverified'].map((v) => `<option ${p.pet_safe === v ? 'selected' : ''}>${v}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Flash Sale Price ₹ (blank = off)</label>
+                <input id="epFlashPrice" type="number" class="input" value="${escapeHtml(p.flash_sale_price)}" />
+              </div>
+            </div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Flash Qty Cap</label>
+                <input id="epFlashCap" type="number" class="input" value="${escapeHtml(p.flash_qty_cap)}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">90-Sec Unlisted YouTube URL</label>
+                <input id="epVideo" class="input" value="${escapeHtml(p.video_url)}" placeholder="https://youtu.be/..." />
+              </div>
+            </div>
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Upload Wide Photo</label>
+                <input id="epWide" type="file" accept="image/*" class="input" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Upload Leaf Close-Up</label>
+                <input id="epClose" type="file" accept="image/*" class="input" />
+              </div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;">
+              <label class="checkbox-row">
+                <input id="epRare" type="checkbox" ${asBool(p.rare_flag) ? 'checked' : ''} />
+                <span class="text-xs">Inner Circle Exclusive</span>
+              </label>
+              <label class="checkbox-row">
+                <input id="epActive" type="checkbox" ${asBool(p.active) ? 'checked' : ''} />
+                <span class="text-xs">Active in Catalogue</span>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Save Plant Changes</button>
+          </form>
+        `, (bodyEl) => {
+          bodyEl.querySelector('#epWide')?.addEventListener('change', async (e) => {
+            if (e.target.files?.[0]) wideImg = await compressImageFile(e.target.files[0]);
+          });
+          bodyEl.querySelector('#epClose')?.addEventListener('change', async (e) => {
+            if (e.target.files?.[0]) closeImg = await compressImageFile(e.target.files[0]);
+          });
+          bodyEl.querySelector('#editProdForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+              await gghApi.saveProduct({
+                id: p.id,
+                retail_price: Number(bodyEl.querySelector('#epPrice').value),
+                nursery_cost_est: Number(bodyEl.querySelector('#epCost').value),
+                pet_safe: bodyEl.querySelector('#epPet').value,
+                flash_sale_price: bodyEl.querySelector('#epFlashPrice').value,
+                flash_qty_cap: bodyEl.querySelector('#epFlashCap').value,
+                video_url: bodyEl.querySelector('#epVideo').value.trim(),
+                rare_flag: bodyEl.querySelector('#epRare').checked,
+                active: bodyEl.querySelector('#epActive').checked,
+                photo_wide_base64: wideImg ? wideImg.base64 : '',
+                photo_closeup_base64: closeImg ? closeImg.base64 : ''
+              });
+              closeModal();
+              showToast('Plant updated!');
+              await refresh();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        });
+      });
+    });
+  }
+
+  function render(hub, cat) {
+    const nurseries = hub.nurseries || [];
 
     mountEl.innerHTML = `
       <div class="chip-scroll mb-5">
@@ -614,18 +824,7 @@ export async function renderAdminNurseriesAndCatalogueTab(mountEl) {
           <input id="admPlantSearch" type="search" class="input" value="${escapeHtml(plantSearch)}" placeholder="Filter 100 plants by ID, English/Bengali name, or collection..." />
         </div>
 
-        <div class="grid-2">
-          ${products.slice(0, 40).map((p) => `
-            <div class="bento-card" style="padding:14px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong class="text-sm">${escapeHtml(p.id)} • ${escapeHtml(p.name_en)}</strong>
-                <span class="mono-num text-brand">${formatINR(p.retail_price)}</span>
-              </div>
-              <div class="text-xs text-muted">${escapeHtml(p.name_bn)} • ${escapeHtml(p.collection)} • Pet-Safe: <strong>${escapeHtml(p.pet_safe)}</strong> ${p.rare_flag ? '• RARE' : ''}</div>
-              <button type="button" class="btn btn-outline btn-sm mt-2" data-edit-prod="${escapeHtml(p.id)}">Edit Price / Photos / Pet Flag</button>
-            </div>
-          `).join('')}
-        </div>
+        <div id="admPlantList">${renderPlantCardsHtml(cat.products || [])}</div>
       ` : ''}
     `;
 
@@ -770,13 +969,16 @@ export async function renderAdminNurseriesAndCatalogueTab(mountEl) {
       });
     });
 
+    const plantListEl = mountEl.querySelector('#admPlantList');
+    if (plantListEl) {
+      bindPlantListEvents(plantListEl, cat);
+    }
+
     mountEl.querySelector('#admPlantSearch')?.addEventListener('input', (e) => {
       plantSearch = e.target.value;
-      render(hub, cat);
-      const inp = mountEl.querySelector('#admPlantSearch');
-      if (inp) {
-        inp.focus();
-        inp.setSelectionRange(plantSearch.length, plantSearch.length);
+      if (plantListEl) {
+        plantListEl.innerHTML = renderPlantCardsHtml(cat.products || []);
+        bindPlantListEvents(plantListEl, cat);
       }
     });
 
@@ -790,88 +992,6 @@ export async function renderAdminNurseriesAndCatalogueTab(mountEl) {
         } catch (err) {
           showToast(err.message, 'error');
         }
-      });
-    });
-
-    mountEl.querySelectorAll('[data-edit-prod]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const p = (cat.products || []).find((x) => x.id === b.getAttribute('data-edit-prod'));
-        if (!p) return;
-        let wideImg = null;
-        let closeImg = null;
-        openModal(`Edit ${p.id} — ${p.name_en}`, `
-          <form id="editProdForm" class="form-grid">
-            <div class="form-grid form-grid-2">
-              <div class="form-group">
-                <label class="form-label">Retail Price ₹</label>
-                <input id="epPrice" type="number" class="input" value="${Number(p.retail_price)}" required />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Pet-Safe (ASPCA Verified)</label>
-                <select id="epPet" class="select">
-                  ${['Yes', 'No', 'Unverified'].map((v) => `<option ${p.pet_safe === v ? 'selected' : ''}>${v}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-            <div class="form-grid form-grid-2">
-              <div class="form-group">
-                <label class="form-label">Flash Sale Price ₹ (blank = off)</label>
-                <input id="epFlashPrice" type="number" class="input" value="${escapeHtml(p.flash_sale_price)}" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Flash Qty Cap</label>
-                <input id="epFlashCap" type="number" class="input" value="${escapeHtml(p.flash_qty_cap)}" />
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">90-Sec Unlisted YouTube Video URL</label>
-              <input id="epVideo" class="input" value="${escapeHtml(p.video_url)}" placeholder="https://youtu.be/..." />
-            </div>
-            <div class="form-grid form-grid-2">
-              <div class="form-group">
-                <label class="form-label">Upload Wide Photo</label>
-                <input id="epWide" type="file" accept="image/*" class="input" />
-              </div>
-              <div class="form-group">
-                <label class="form-label">Upload Leaf Close-Up</label>
-                <input id="epClose" type="file" accept="image/*" class="input" />
-              </div>
-            </div>
-            <label class="checkbox-row">
-              <input id="epRare" type="checkbox" ${p.rare_flag ? 'checked' : ''} />
-              <span class="text-xs">Inner Circle Exclusive (1-unit pre-paid reservation)</span>
-            </label>
-            <button type="submit" class="btn btn-primary btn-block">Save Plant Changes</button>
-          </form>
-        `, (bodyEl) => {
-          bodyEl.querySelector('#epWide')?.addEventListener('change', async (e) => {
-            if (e.target.files?.[0]) wideImg = await compressImageFile(e.target.files[0]);
-          });
-          bodyEl.querySelector('#epClose')?.addEventListener('change', async (e) => {
-            if (e.target.files?.[0]) closeImg = await compressImageFile(e.target.files[0]);
-          });
-          bodyEl.querySelector('#editProdForm')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            try {
-              await gghApi.saveProduct({
-                id: p.id,
-                retail_price: Number(bodyEl.querySelector('#epPrice').value),
-                pet_safe: bodyEl.querySelector('#epPet').value,
-                flash_sale_price: bodyEl.querySelector('#epFlashPrice').value,
-                flash_qty_cap: bodyEl.querySelector('#epFlashCap').value,
-                video_url: bodyEl.querySelector('#epVideo').value.trim(),
-                rare_flag: bodyEl.querySelector('#epRare').checked,
-                photo_wide_base64: wideImg ? wideImg.base64 : '',
-                photo_closeup_base64: closeImg ? closeImg.base64 : ''
-              });
-              closeModal();
-              showToast('Plant updated!');
-              await refresh();
-            } catch (err) {
-              showToast(err.message, 'error');
-            }
-          });
-        });
       });
     });
   }
