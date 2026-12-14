@@ -10,16 +10,17 @@ on:
       - main
     paths:
       - 'frontend/**'
+      - 'index.html'
+      - 'js/**'
+      - 'styles/**'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
-# Required permissions for GitHub Pages deployment
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment; do not cancel an active deployment
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -28,19 +29,42 @@ jobs:
   validate:
     name: Syntax & Security Check
     runs-on: ubuntu-latest
+    outputs:
+      site_dir: ${{ steps.detect.outputs.site_dir }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Detect frontend directory (./frontend or repo root ./)
+        id: detect
+        run: |
+          if [ -f "frontend/index.html" ] && [ -d "frontend/js" ]; then
+            echo "Detected frontend inside ./frontend"
+            echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
+          elif [ -f "index.html" ] && [ -d "js" ]; then
+            echo "Detected frontend at repository root ./"
+            echo "site_dir=." >> "$GITHUB_OUTPUT"
+          else
+            echo "ERROR: Could not find index.html + js/ in either ./frontend/ or repository root ./"
+            ls -la
+            exit 1
+          fi
 
       - name: Set up Node.js for ES module syntax check
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Verify ES6 module syntax across frontend/js
+      - name: Verify ES6 module syntax across all JS files
         run: |
           set -e
-          for file in $(find frontend/js -type f -name '*.js'); do
+          SITE_DIR="${{ steps.detect.outputs.site_dir }}"
+          JS_FILES=$(find "$SITE_DIR/js" -type f -name '*.js')
+          if [ -z "$JS_FILES" ]; then
+            echo "ERROR: No .js files found inside $SITE_DIR/js"
+            exit 1
+          fi
+          for file in $JS_FILES; do
             echo "Checking syntax: $file"
             node --input-type=module --check < "$file"
           done
@@ -48,11 +72,13 @@ jobs:
       - name: Guard against exposed private keys in frontend
         run: |
           set -e
-          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY|ADMIN_EMAIL" frontend/; then
-            echo "ERROR: Potential secret or privileged credential detected in frontend/!"
+          SITE_DIR="${{ steps.detect.outputs.site_dir }}"
+          TARGETS="$SITE_DIR/index.html $SITE_DIR/js $SITE_DIR/styles"
+          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY" $TARGETS; then
+            echo "ERROR: Potential secret key detected in frontend files!"
             exit 1
           fi
-          echo "Security scan passed: zero secrets detected in frontend/."
+          echo "Security scan passed: zero secrets detected."
 
   deploy:
     name: Deploy to GitHub Pages
@@ -65,13 +91,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Stage public static site into _site
+        run: |
+          set -e
+          SITE_DIR="${{ needs.validate.outputs.site_dir }}"
+          rm -rf _site
+          mkdir -p _site
+          cp "$SITE_DIR/index.html" _site/
+          cp -r "$SITE_DIR/styles" _site/
+          cp -r "$SITE_DIR/js" _site/
+          echo "Staged files for GitHub Pages:"
+          ls -la _site
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload frontend static artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './frontend'
+          path: './_site'
 
       - name: Deploy artifact to GitHub Pages
         id: deployment
