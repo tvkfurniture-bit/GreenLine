@@ -100,16 +100,25 @@ jobs:
           cp "$SITE_DIR/index.html" _site/
           cp -r "$SITE_DIR/styles" _site/
           cp -r "$SITE_DIR/js" _site/
-          echo "Staged files for GitHub Pages:"
+          chmod -R a+rX _site
           ls -la _site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload frontend static artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Package Pages archive
+        run: |
+          set -e
+          tar --dereference --hard-dereference -cvf "${{ runner.temp }}/artifact.tar" -C _site .
+          ls -lh "${{ runner.temp }}/artifact.tar"
+
+      - name: Upload Pages artifact (v4)
+        uses: actions/upload-artifact@v4
         with:
-          path: './_site'
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Deploy artifact to GitHub Pages
         id: deployment
