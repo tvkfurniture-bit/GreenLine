@@ -78,6 +78,7 @@ function renderPlantCardHtml(p) {
 
 /**
  * 1. PUBLIC 100-PLANT & BUNDLE CATALOGUE
+ * (Non-destructive search filtering protects mobile virtual keyboard focus)
  */
 export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = {}) {
   clearActiveTimers();
@@ -86,11 +87,103 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
   let petSafeOnly = queryParams.petSafe === '1';
   let careFilter = 'ALL';
 
-  function renderView() {
-    const collections = ['ALL', ...(appState.collections.length ? appState.collections : [
-      'Starter', 'Air-Purifying', 'Pet-Safe', 'Medicinal & Wellness', 'Balcony & Outdoor',
-      'Corporate Gifting', 'Indoor Flowering', 'Bonsai & Specialty', 'Subscription Heroes'
-    ])].filter((c) => c !== 'Premium & Rare' || appState.innerCircleAuthorized);
+  const collections = ['ALL', ...(appState.collections.length ? appState.collections : [
+    'Starter', 'Air-Purifying', 'Pet-Safe', 'Medicinal & Wellness', 'Balcony & Outdoor',
+    'Corporate Gifting', 'Indoor Flowering', 'Bonsai & Specialty', 'Subscription Heroes'
+  ])].filter((c) => c !== 'Premium & Rare' || appState.innerCircleAuthorized);
+
+  mountEl.innerHTML = `
+    <section class="section-pad">
+      <div class="container">
+        <div class="section-header" style="margin-bottom:var(--space-6);">
+          <span class="eyebrow">100-Plant Curated Catalogue</span>
+          <h1>Explore Apartment-Ready Plants &amp; Starter Kits</h1>
+          <p class="text-muted">Every plant shows verified pet-safety, Bengali name, care level, and transparent UPI pricing.</p>
+        </div>
+
+        <!-- Filter & Search Control Bar (Mounted ONCE) -->
+        <div class="bento-card mb-6" style="padding:var(--space-4);">
+          <div class="form-grid form-grid-2" style="gap:12px;margin-bottom:14px;">
+            <input id="catSearchInput" type="search" class="input" placeholder="Search plant name (English / বাংলা), room, or benefit..." value="${escapeHtml(searchQuery)}" aria-label="Search plants" />
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <select id="catCareSelect" class="select" style="flex:1;min-width:140px;" aria-label="Filter by care level">
+                <option value="ALL" ${careFilter === 'ALL' ? 'selected' : ''}>All Care Levels</option>
+                <option value="Easy" ${careFilter === 'Easy' ? 'selected' : ''}>Easy Care</option>
+                <option value="Medium" ${careFilter === 'Medium' ? 'selected' : ''}>Medium Care</option>
+                <option value="Expert" ${careFilter === 'Expert' ? 'selected' : ''}>Expert Care</option>
+              </select>
+              <label class="checkbox-row" style="padding:8px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-elevated);">
+                <input id="catPetSafeCheck" type="checkbox" ${petSafeOnly ? 'checked' : ''} />
+                <span class="text-xs" style="font-weight:700;">Verified Pet-Safe Only</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="chip-scroll" role="tablist" aria-label="Plant collections">
+            ${collections.map((col) => `
+              <button type="button" class="chip-btn ${selectedCollection === col ? 'active' : ''}" data-col="${escapeHtml(col)}">
+                ${col === 'ALL' ? 'All Collections' : escapeHtml(col)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Bundles Container -->
+        <div id="catBundlesSection" class="mb-6"></div>
+
+        <!-- Count & Reset Header -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <strong id="catResultCount" class="text-sm text-secondary">0 plants shown</strong>
+          <button type="button" id="btnResetFilters" class="btn btn-ghost btn-sm hidden">Clear filters</button>
+        </div>
+
+        <!-- Isolated Results Grid (Updated without re-mounting input) -->
+        <div id="catResultsContainer"></div>
+      </div>
+    </section>
+  `;
+
+  const bundlesContainer = mountEl.querySelector('#catBundlesSection');
+  const resultsContainer = mountEl.querySelector('#catResultsContainer');
+  const countEl = mountEl.querySelector('#catResultCount');
+  const resetBtn = mountEl.querySelector('#btnResetFilters');
+
+  function updateResultsGrid() {
+    const isDefaultFilter = selectedCollection === 'ALL' && !searchQuery && !petSafeOnly && careFilter === 'ALL';
+    resetBtn?.classList.toggle('hidden', isDefaultFilter);
+
+    // Show bundles only in default overview mode
+    if (isDefaultFilter && appState.bundles.length > 0) {
+      bundlesContainer.classList.remove('hidden');
+      bundlesContainer.innerHTML = `
+        <h2 style="font-size:1.35rem;" class="mb-4">Curated Kits &amp; Bundles</h2>
+        <div class="grid-4">
+          ${appState.bundles.map((b) => `
+            <article class="plant-card">
+              <div class="plant-media">
+                ${b.photo_url ? `<img src="${escapeHtml(b.photo_url)}" alt="${escapeHtml(b.name_en)}" loading="lazy" />` : renderBotanicalFallbackSvg('Starter', b.name_en)}
+                <div class="plant-media-badges">
+                  <span class="pill pill-info">Bundle</span>
+                  ${b.pet_safe_verified ? '<span class="pill pill-verified">Pet-Safe Verified</span>' : '<span class="pill pill-amber">Includes Non-Pet-Safe</span>'}
+                </div>
+              </div>
+              <div class="plant-body">
+                <h3 class="plant-title">${escapeHtml(b.name_en)}</h3>
+                <div class="plant-bn">${escapeHtml(b.name_bn)}</div>
+                <p class="plant-benefit">${escapeHtml(b.description)}</p>
+                <div class="plant-footer">
+                  <span class="price-tag">${formatINR(b.price)}</span>
+                  <button type="button" class="btn btn-primary btn-sm" data-add-bundle="${escapeHtml(b.id)}">+ Bag</button>
+                </div>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    } else {
+      bundlesContainer.classList.add('hidden');
+      bundlesContainer.innerHTML = '';
+    }
 
     const filtered = appState.products.filter((p) => {
       if (selectedCollection !== 'ALL' && p.collection !== selectedCollection) return false;
@@ -103,175 +196,114 @@ export function renderCataloguePage(mountEl, queryParams = {}, { onOpenCart } = 
       return true;
     });
 
-    const showBundles = selectedCollection === 'ALL' && !searchQuery && !petSafeOnly && careFilter === 'ALL' && appState.bundles.length > 0;
+    if (countEl) {
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'plant' : 'plants'} shown`;
+    }
 
-    mountEl.innerHTML = `
-      <section class="section-pad">
-        <div class="container">
-          <div class="section-header" style="margin-bottom:var(--space-6);">
-            <span class="eyebrow">100-Plant Curated Catalogue</span>
-            <h1>Explore Apartment-Ready Plants &amp; Starter Kits</h1>
-            <p class="text-muted">Every plant shows verified pet-safety, Bengali name, care level, and transparent UPI pricing.</p>
-          </div>
+    mountEl.querySelectorAll('[data-col]').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-col') === selectedCollection);
+    });
 
-          <!-- Filter & Search Control Bar -->
-          <div class="bento-card mb-6" style="padding:var(--space-4);">
-            <div class="form-grid form-grid-2" style="gap:12px;margin-bottom:14px;">
-              <input id="catSearchInput" type="search" class="input" placeholder="Search plant name (English / বাংলা), room, or benefit..." value="${escapeHtml(searchQuery)}" aria-label="Search plants" />
-              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-                <select id="catCareSelect" class="select" style="flex:1;min-width:140px;" aria-label="Filter by care level">
-                  <option value="ALL" ${careFilter === 'ALL' ? 'selected' : ''}>All Care Levels</option>
-                  <option value="Easy" ${careFilter === 'Easy' ? 'selected' : ''}>Easy Care</option>
-                  <option value="Medium" ${careFilter === 'Medium' ? 'selected' : ''}>Medium Care</option>
-                  <option value="Expert" ${careFilter === 'Expert' ? 'selected' : ''}>Expert Care</option>
-                </select>
-                <label class="checkbox-row" style="padding:8px 12px;border:1px solid var(--border-strong);border-radius:10px;background:var(--bg-elevated);">
-                  <input id="catPetSafeCheck" type="checkbox" ${petSafeOnly ? 'checked' : ''} />
-                  <span class="text-xs" style="font-weight:700;">Verified Pet-Safe Only</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="chip-scroll" role="tablist" aria-label="Plant collections">
-              ${collections.map((col) => `
-                <button type="button" class="chip-btn ${selectedCollection === col ? 'active' : ''}" data-col="${escapeHtml(col)}">
-                  ${col === 'ALL' ? 'All Collections' : escapeHtml(col)}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          ${showBundles ? `
-            <div class="mb-6">
-              <h2 style="font-size:1.35rem;" class="mb-4">Curated Kits &amp; Bundles</h2>
-              <div class="grid-4">
-                ${appState.bundles.map((b) => `
-                  <article class="plant-card">
-                    <div class="plant-media">
-                      ${b.photo_url ? `<img src="${escapeHtml(b.photo_url)}" alt="${escapeHtml(b.name_en)}" loading="lazy" />` : renderBotanicalFallbackSvg('Starter', b.name_en)}
-                      <div class="plant-media-badges">
-                        <span class="pill pill-info">Bundle</span>
-                        ${b.pet_safe_verified ? '<span class="pill pill-verified">Pet-Safe Verified</span>' : '<span class="pill pill-amber">Includes Non-Pet-Safe</span>'}
-                      </div>
-                    </div>
-                    <div class="plant-body">
-                      <h3 class="plant-title">${escapeHtml(b.name_en)}</h3>
-                      <div class="plant-bn">${escapeHtml(b.name_bn)}</div>
-                      <p class="plant-benefit">${escapeHtml(b.description)}</p>
-                      <div class="plant-footer">
-                        <span class="price-tag">${formatINR(b.price)}</span>
-                        <button type="button" class="btn btn-primary btn-sm" data-add-bundle="${escapeHtml(b.id)}">+ Bag</button>
-                      </div>
-                    </div>
-                  </article>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <strong class="text-sm text-secondary">${filtered.length} ${filtered.length === 1 ? 'plant' : 'plants'} shown</strong>
-            ${(selectedCollection !== 'ALL' || searchQuery || petSafeOnly || careFilter !== 'ALL')
-              ? '<button type="button" id="btnResetFilters" class="btn btn-ghost btn-sm">Clear filters</button>'
-              : ''}
-          </div>
-
-          ${filtered.length > 0 ? `
-            <div class="grid-3">
-              ${filtered.map(renderPlantCardHtml).join('')}
-            </div>
-          ` : `
-            <div class="bento-card text-center" style="padding:var(--space-10);">
-              <h3>${appState.bootstrapLoaded ? 'No matching plants found' : 'Catalogue waiting for backend connection'}</h3>
-              <p class="text-muted text-sm">
-                ${appState.bootstrapLoaded
-                  ? 'Try clearing filters or switching to All Collections.'
-                  : escapeHtml(appState.bootstrapError || 'Please configure your Apps Script Web App URL in js/config.js.')}
-              </p>
-            </div>
-          `}
+    if (filtered.length > 0) {
+      resultsContainer.innerHTML = `
+        <div class="grid-3">
+          ${filtered.map(renderPlantCardHtml).join('')}
         </div>
-      </section>
-    `;
-
-    mountEl.querySelector('#catSearchInput')?.addEventListener('input', (e) => {
-      searchQuery = e.target.value;
-      renderView();
-      const input = mountEl.querySelector('#catSearchInput');
-      if (input) {
-        input.focus();
-        input.setSelectionRange(searchQuery.length, searchQuery.length);
-      }
-    });
-
-    mountEl.querySelector('#catCareSelect')?.addEventListener('change', (e) => {
-      careFilter = e.target.value;
-      renderView();
-    });
-
-    mountEl.querySelector('#catPetSafeCheck')?.addEventListener('change', (e) => {
-      petSafeOnly = e.target.checked;
-      renderView();
-    });
-
-    mountEl.querySelectorAll('[data-col]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        selectedCollection = btn.getAttribute('data-col');
-        renderView();
-      });
-    });
-
-    mountEl.querySelector('#btnResetFilters')?.addEventListener('click', () => {
-      selectedCollection = 'ALL';
-      searchQuery = '';
-      petSafeOnly = false;
-      careFilter = 'ALL';
-      renderView();
-    });
-
-    mountEl.querySelectorAll('[data-add-plant]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pid = btn.getAttribute('data-add-plant');
-        const p = appState.products.find((x) => x.id === pid);
-        if (!p) return;
-        addToCart({
-          itemType: 'Plant',
-          itemId: p.id,
-          name: p.name_en,
-          price: getEffectivePlantPrice(p),
-          rareFlag: Boolean(p.rare_flag),
-          qty: 1
-        });
-        showToast(`${p.name_en} added to bag.`);
-        if (typeof onOpenCart === 'function') onOpenCart();
-      });
-    });
-
-    mountEl.querySelectorAll('[data-add-bundle]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const bid = btn.getAttribute('data-add-bundle');
-        const b = appState.bundles.find((x) => x.id === bid);
-        if (!b) return;
-        addToCart({
-          itemType: 'Bundle',
-          itemId: b.id,
-          name: b.name_en,
-          price: b.price,
-          rareFlag: false,
-          qty: 1
-        });
-        showToast(`${b.name_en} added to bag.`);
-        if (typeof onOpenCart === 'function') onOpenCart();
-      });
-    });
+      `;
+    } else {
+      resultsContainer.innerHTML = `
+        <div class="bento-card text-center" style="padding:var(--space-10);">
+          <h3>${appState.bootstrapLoaded ? 'No matching plants found' : 'Catalogue waiting for backend connection'}</h3>
+          <p class="text-muted text-sm mb-0">
+            ${appState.bootstrapLoaded
+              ? 'Try clearing filters or searching another keyword.'
+              : escapeHtml(appState.bootstrapError || 'Please configure your Apps Script Web App URL in js/config.js.')}
+          </p>
+        </div>
+      `;
+    }
   }
 
-  renderView();
+  // Non-destructive search input listener
+  mountEl.querySelector('#catSearchInput')?.addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    updateResultsGrid();
+  });
+
+  mountEl.querySelector('#catCareSelect')?.addEventListener('change', (e) => {
+    careFilter = e.target.value;
+    updateResultsGrid();
+  });
+
+  mountEl.querySelector('#catPetSafeCheck')?.addEventListener('change', (e) => {
+    petSafeOnly = e.target.checked;
+    updateResultsGrid();
+  });
+
+  mountEl.querySelectorAll('[data-col]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedCollection = btn.getAttribute('data-col');
+      updateResultsGrid();
+    });
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    selectedCollection = 'ALL';
+    searchQuery = '';
+    petSafeOnly = false;
+    careFilter = 'ALL';
+    const sInput = mountEl.querySelector('#catSearchInput');
+    const cSelect = mountEl.querySelector('#catCareSelect');
+    const pCheck = mountEl.querySelector('#catPetSafeCheck');
+    if (sInput) sInput.value = '';
+    if (cSelect) cSelect.value = 'ALL';
+    if (pCheck) pCheck.checked = false;
+    updateResultsGrid();
+  });
+
+  // Delegated Add to Bag handlers
+  mountEl.addEventListener('click', (e) => {
+    const plantBtn = e.target.closest('[data-add-plant]');
+    if (plantBtn) {
+      const pid = plantBtn.getAttribute('data-add-plant');
+      const p = appState.products.find((x) => x.id === pid);
+      if (!p) return;
+      addToCart({
+        itemType: 'Plant',
+        itemId: p.id,
+        name: p.name_en,
+        price: getEffectivePlantPrice(p),
+        rareFlag: Boolean(p.rare_flag),
+        qty: 1
+      });
+      showToast(`${p.name_en} added to bag.`);
+      if (typeof onOpenCart === 'function') onOpenCart();
+      return;
+    }
+
+    const bundleBtn = e.target.closest('[data-add-bundle]');
+    if (bundleBtn) {
+      const bid = bundleBtn.getAttribute('data-add-bundle');
+      const b = appState.bundles.find((x) => x.id === bid);
+      if (!b) return;
+      addToCart({
+        itemType: 'Bundle',
+        itemId: b.id,
+        name: b.name_en,
+        price: b.price,
+        rareFlag: false,
+        qty: 1
+      });
+      showToast(`${b.name_en} added to bag.`);
+      if (typeof onOpenCart === 'function') onOpenCart();
+    }
+  });
+
+  updateResultsGrid();
 }
 
 /**
  * 2. SHAREABLE PER-PLANT DETAIL PAGE (#plant/:id)
- * Shows wide + leaf close-up photos, pet safety, care level, WhatsApp Order & Share.
  */
 export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
   clearActiveTimers();
@@ -306,7 +338,6 @@ export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
         </div>
 
         <div class="story-split" style="align-items:start;">
-          <!-- Dual Photo Showcase (Wide + Leaf Close-Up per Section A §7.1) -->
           <div style="display:flex;flex-direction:column;gap:14px;">
             <div class="bento-card" style="padding:12px;">
               <div class="plant-media" style="border-radius:14px;">
@@ -332,7 +363,6 @@ export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
             </div>
           </div>
 
-          <!-- Product Conversion Panel -->
           <div class="bento-card bento-card--glow">
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
               <span class="pill">${escapeHtml(plant.collection)}</span>
@@ -397,24 +427,6 @@ export function renderPlantDetailPage(mountEl, plantId, { onOpenCart } = {}) {
       `Check out ${plant.name_en} (${plant.name_bn}) at ${formatINR(effectivePrice)} with same-evening 700084 Toto delivery:`,
       shareUrl
     );
-  });
-
-  mountEl.querySelectorAll('[data-add-plant]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const pid = btn.getAttribute('data-add-plant');
-      const p = appState.products.find((x) => x.id === pid);
-      if (!p) return;
-      addToCart({
-        itemType: 'Plant',
-        itemId: p.id,
-        name: p.name_en,
-        price: getEffectivePlantPrice(p),
-        rareFlag: Boolean(p.rare_flag),
-        qty: 1
-      });
-      showToast(`${p.name_en} added to bag.`);
-      if (typeof onOpenCart === 'function') onOpenCart();
-    });
   });
 }
 
