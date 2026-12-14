@@ -1,84 +1,137 @@
 /* ============================================================================
  * GARIA GREEN HUB (GGH PLATFORM) — DESIGN SYSTEM TOKENS
  * File: frontend/styles/tokens.css
- * Theme System: "Bio-Future Bento" (bio-light) + "Obsidian Command" (obsidian)
+ * Visual Identity: "Editorial Bio-Luxe & Tactile Botanical"
  * ============================================================================ */
 
 :root {
-  /* Typography */
+  /* --------------------------------------------------------------------------
+   * TYPOGRAPHY SYSTEM
+   * Display: Plus Jakarta Sans with editorial character
+   * Body: Inter with Bengali glyph fallbacks
+   * Monospace: JetBrains Mono for pricing and order telemetry
+   * -------------------------------------------------------------------------- */
   --font-display: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Type Scale */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
+  /* --------------------------------------------------------------------------
+   * FLUID TYPOGRAPHIC SCALE (Calibrated specifically for mobile 320px–430px)
+   * Prevents ugly 5-line title wrapping on phone viewports while staying
+   * commanding and spacious on desktop.
+   * -------------------------------------------------------------------------- */
+  --text-hero: clamp(1.75rem, 5.8vw, 3.1rem);
+  --text-3xl: clamp(1.4rem, 4.2vw, 2.15rem);
+  --text-2xl: clamp(1.2rem, 3.2vw, 1.6rem);
   --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: clamp(1.75rem, 3.2vw, 2.35rem);
-  --text-hero: clamp(2.1rem, 4.6vw, 3.4rem);
+  --text-lg: 1.1rem;
+  --text-base: 1rem;       /* 16px default: stops iOS Safari form-input zooming */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-xs: 0.8125rem;    /* 13px: readable outdoors under Kolkata sunlight */
+  --text-micro: 0.75rem;   /* 12px: for uppercase pill badges only */
 
-  /* Spacing Scale (4px / 8px grid) */
-  --space-1: 0.25rem;
-  --space-2: 0.5rem;
-  --space-3: 0.75rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-8: 2rem;
-  --space-10: 2.5rem;
-  --space-12: 3rem;
-  --space-16: 4rem;
+  /* Leading */
+  --leading-tight: 1.14;
+  --leading-snug: 1.26;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  /* Tracking */
+  --tracking-tight: -0.03em;
+  --tracking-snug: -0.015em;
+  --tracking-normal: 0em;
+  --tracking-wide: 0.05em;
+  --tracking-pill: 0.08em;
+
+  /* --------------------------------------------------------------------------
+   * SPACING RHYTHM & ERGONOMICS (4px / 8px baseline)
+   * -------------------------------------------------------------------------- */
+  --space-05: 0.125rem; /* 2px */
+  --space-1: 0.25rem;   /* 4px */
+  --space-2: 0.5rem;    /* 8px */
+  --space-3: 0.75rem;   /* 12px */
+  --space-4: 1rem;      /* 16px */
+  --space-5: 1.25rem;   /* 20px */
+  --space-6: 1.5rem;    /* 24px */
+  --space-8: 2rem;      /* 32px */
+  --space-10: 2.5rem;   /* 40px */
+  --space-12: 3rem;     /* 48px */
+  --space-16: 4rem;     /* 64px */
 
   /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-bento: 22px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-card: 20px;
+  --radius-sheet: 24px 24px 0 0;
   --radius-pill: 9999px;
 
-  /* Layout & Z-Index */
-  --container-max: 1240px;
-  --header-height: 68px;
+  /* Touch Targets (Apple Human Interface Guidelines & Material 3 minimum) */
+  --touch-target: 44px;
+  --touch-target-lg: 50px;
+
+  /* Mobile Safe Areas (iPhone Dynamic Island, Home Bars, Android Gesture Bars) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Layout Containers */
+  --container-max: 1220px;
+  --header-height-desktop: 70px;
+  --header-height-mobile: 60px;
+  --telemetry-height: 32px;
+
+  /* Z-Index Hierarchy */
   --z-base: 1;
   --z-sticky: 30;
-  --z-header: 50;
+  --z-dock: 45;
+  --z-header: 60;
   --z-drawer: 80;
   --z-modal: 100;
   --z-toast: 120;
 
-  /* Transitions */
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 150ms;
+  /* Motion & Springs */
+  --ease-spring: cubic-bezier(0.18, 0.89, 0.32, 1.15);
+  --ease-smooth: cubic-bezier(0.25, 1, 0.5, 1);
+  --dur-fast: 160ms;
   --dur-base: 240ms;
+  --dur-slow: 360ms;
 }
 
 /* ----------------------------------------------------------------------------
- * THEME 1: BIO-FUTURE LIGHT (Public Storefront & Outdoor Sunlight Mode)
+ * THEME 1: EDITORIAL BIO-LUXE (Default Light & Outdoor Balcony Mode)
+ * Evokes warm Italian linen, fresh potting soil, terracotta clay, and deep
+ * heritage botanical garden emeralds.
  * ---------------------------------------------------------------------------- */
 html[data-theme="bio-light"] {
-  --bg-canvas: #F3F7F4;
-  --bg-surface: #FFFFFF;
-  --bg-elevated: #F8FBF9;
-  --bg-subtle: #E8F1EC;
-  --bg-glass: rgba(255, 255, 255, 0.84);
-  --bg-telemetry: #06281E;
+  /* Surfaces */
+  --bg-canvas: #FAF9F5;          /* Warm organic oat linen */
+  --bg-surface: #FFFFFF;         /* Crisp porcelain ivory */
+  --bg-elevated: #F5F3EC;        /* Subtle warm stone tint */
+  --bg-subtle: #EDE9DE;          /* Earthy paper card surface */
+  --bg-glass: rgba(250, 249, 245, 0.88);
+  --bg-telemetry: #08291E;       /* Deepest forest strip */
 
-  --text-primary: #071911;
-  --text-secondary: #2E4B3D;
-  --text-muted: #567365;
+  /* Inks & Typography */
+  --text-primary: #12231A;       /* Deep botanical sumi ink */
+  --text-secondary: #2C4235;     /* Muted forest moss */
+  --text-muted: #566D60;         /* Soft earthy sage */
   --text-on-brand: #FFFFFF;
-  --text-telemetry: #D1FAE5;
+  --text-telemetry: #D4F4E4;
 
-  --brand-primary: #059669;
-  --brand-hover: #047857;
-  --brand-deep: #064E3B;
-  --brand-soft: #DCFCE7;
-  --brand-glow: rgba(5, 150, 105, 0.16);
-  --cyber-accent: #10B981;
+  /* Brand Palette */
+  --brand-primary: #0A422D;      /* Heritage Botanical Racing Forest */
+  --brand-hover: #073323;
+  --brand-deep: #031E14;
+  --brand-soft: #EBF4EF;         /* Fresh morning mist tint */
+  --brand-glow: rgba(10, 66, 45, 0.14);
 
+  /* Earth & Botanical Accents */
+  --accent-terracotta: #C85A32;  /* Traditional Bengali terracotta pot clay */
+  --accent-terracotta-hover: #B14C27;
+  --accent-terracotta-soft: #FDEFEA;
   --accent-amber: #D97706;
   --accent-amber-soft: #FEF3C7;
   --accent-purple: #7C3AED;
@@ -88,42 +141,53 @@ html[data-theme="bio-light"] {
   --accent-red: #DC2626;
   --accent-red-soft: #FEE2E2;
 
-  --border-subtle: rgba(6, 78, 59, 0.11);
-  --border-strong: rgba(6, 78, 59, 0.24);
-  --border-glow: rgba(16, 185, 129, 0.45);
+  /* Hairline Borders */
+  --border-subtle: rgba(18, 35, 26, 0.08);
+  --border-strong: rgba(18, 35, 26, 0.18);
+  --border-brand: rgba(10, 66, 45, 0.32);
 
-  --shadow-xs: 0 1px 2px rgba(7, 25, 17, 0.05);
-  --shadow-sm: 0 4px 14px rgba(7, 25, 17, 0.06);
-  --shadow-md: 0 12px 30px rgba(7, 25, 17, 0.09);
-  --shadow-glow: 0 8px 28px rgba(5, 150, 105, 0.20);
+  /* Tactile Physical Shadows */
+  --shadow-xs: 0 1px 2px rgba(18, 35, 26, 0.04);
+  --shadow-sm: 0 4px 12px rgba(18, 35, 26, 0.06);
+  --shadow-md: 0 12px 28px rgba(18, 35, 26, 0.08);
+  --shadow-float: 0 18px 42px rgba(18, 35, 26, 0.12);
+  --shadow-glow: 0 8px 24px rgba(10, 66, 45, 0.20);
 
-  --grid-pattern: radial-gradient(rgba(5, 150, 105, 0.08) 1px, transparent 1px);
+  /* Warm Organic Canvas Grain */
+  --grid-pattern: radial-gradient(rgba(10, 66, 45, 0.06) 1px, transparent 1px);
 }
 
 /* ----------------------------------------------------------------------------
- * THEME 2: OBSIDIAN COMMAND (Futuristic Dark Mode for Admin, Driver & Helper)
+ * THEME 2: OBSIDIAN COMMAND (Futuristic Night & Admin Command Mode)
+ * Deep carbon peat with glowing emerald indicators for low-light evening use.
  * ---------------------------------------------------------------------------- */
 html[data-theme="obsidian"] {
-  --bg-canvas: #060D0A;
-  --bg-surface: #0D1813;
-  --bg-elevated: #13221B;
-  --bg-subtle: #182C23;
-  --bg-glass: rgba(13, 24, 19, 0.86);
-  --bg-telemetry: #030806;
+  /* Surfaces */
+  --bg-canvas: #070E0B;          /* Deep carbon peat */
+  --bg-surface: #0E1A14;         /* Rich charcoal-forest */
+  --bg-elevated: #15271F;        /* Elevated command panel */
+  --bg-subtle: #1C3329;
+  --bg-glass: rgba(14, 26, 20, 0.90);
+  --bg-telemetry: #040806;
 
-  --text-primary: #ECFDF5;
-  --text-secondary: #B6DDD0;
-  --text-muted: #7FA797;
-  --text-on-brand: #03150E;
+  /* Inks */
+  --text-primary: #F2FBF6;       /* Crisp luminescent bone */
+  --text-secondary: #B9D9C9;     /* Soft celadon */
+  --text-muted: #7E9E8F;         /* Muted foliage */
+  --text-on-brand: #02120B;
   --text-telemetry: #6EE7B7;
 
-  --brand-primary: #10B981;
+  /* Brand Palette */
+  --brand-primary: #10B981;      /* Living Bio-Emerald */
   --brand-hover: #34D399;
   --brand-deep: #6EE7B7;
-  --brand-soft: rgba(16, 185, 129, 0.16);
-  --brand-glow: rgba(16, 185, 129, 0.24);
-  --cyber-accent: #34D399;
+  --brand-soft: rgba(16, 185, 129, 0.14);
+  --brand-glow: rgba(16, 185, 129, 0.22);
 
+  /* Earth & Botanical Accents */
+  --accent-terracotta: #E07348;
+  --accent-terracotta-hover: #F0865C;
+  --accent-terracotta-soft: rgba(224, 115, 72, 0.16);
   --accent-amber: #F59E0B;
   --accent-amber-soft: rgba(245, 158, 11, 0.16);
   --accent-purple: #A78BFA;
@@ -133,19 +197,22 @@ html[data-theme="obsidian"] {
   --accent-red: #F87171;
   --accent-red-soft: rgba(248, 113, 113, 0.16);
 
-  --border-subtle: rgba(16, 185, 129, 0.16);
-  --border-strong: rgba(52, 211, 153, 0.34);
-  --border-glow: rgba(52, 211, 153, 0.55);
+  /* Hairline Borders */
+  --border-subtle: rgba(16, 185, 129, 0.14);
+  --border-strong: rgba(52, 211, 153, 0.28);
+  --border-brand: rgba(52, 211, 153, 0.45);
 
-  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.42);
-  --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.55);
-  --shadow-glow: 0 0 28px rgba(16, 185, 129, 0.22);
+  /* Shadows */
+  --shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 16px 36px rgba(0, 0, 0, 0.65);
+  --shadow-float: 0 24px 48px rgba(0, 0, 0, 0.8);
+  --shadow-glow: 0 0 28px rgba(16, 185, 129, 0.24);
 
-  --grid-pattern: radial-gradient(rgba(52, 211, 153, 0.10) 1px, transparent 1px);
+  --grid-pattern: radial-gradient(rgba(52, 211, 153, 0.08) 1px, transparent 1px);
 }
 
-/* Respect accessibility reduced-motion preference */
+/* Accessibility: reduce motion respect */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
