@@ -588,13 +588,77 @@ p { margin: 0 0 var(--space-4); }
   }
 }
 
-/* Print Styles for QR Care Cards & Nursery Monthly Statements */
+/* ----------------------------------------------------------------------------
+ * PRINT STYLES (DEF-005 Fix: Unclipped Statement & QR Care Card Printing)
+ * ---------------------------------------------------------------------------- */
 @media print {
-  .telemetry-bar, .site-header, .site-footer, .mobile-sticky-dock, .no-print {
+  .telemetry-bar,
+  .site-header,
+  .site-footer,
+  .mobile-sticky-dock,
+  .cart-drawer,
+  .drawer-backdrop,
+  .no-print {
     display: none !important;
   }
+
   body {
     background: #FFFFFF !important;
+    background-image: none !important;
     color: #000000 !important;
+    min-height: auto !important;
+  }
+
+  body.modal-is-open .app-main {
+    display: none !important;
+  }
+
+  body.modal-is-open .modal-backdrop {
+    display: none !important;
+  }
+
+  body.modal-is-open .modal-root {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  body.modal-is-open .modal-dialog {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  body.modal-is-open .modal-header {
+    display: none !important;
+  }
+
+  body.modal-is-open .modal-body {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .qr-print-card {
+    border: 1px solid #000000 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    margin: 20px auto !important;
+  }
+
+  .data-table-wrap {
+    border: none !important;
+    overflow: visible !important;
+  }
+
+  .data-table th, .data-table td {
+    color: #000000 !important;
+    border-bottom: 1px solid #CCCCCC !important;
   }
 }
