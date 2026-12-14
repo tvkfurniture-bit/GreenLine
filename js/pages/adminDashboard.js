@@ -5,7 +5,7 @@
  * ============================================================================
  */
 
-import { FRONTEND_CONFIG, isGoogleClientConfigured } from '../config.js';
+import { FRONTEND_CONFIG, isBackendConfigured } from '../config.js';
 import { appState, setAdminSession } from '../state.js';
 import { gghApi } from '../api.js';
 import {
@@ -37,68 +37,109 @@ const ADMIN_TABS = [
 ];
 
 function renderAdminLoginScreen(mountEl, onAuthenticated) {
-  const clientReady = isGoogleClientConfigured();
+  const backendReady = isBackendConfigured();
+  let step = 'EMAIL'; // 'EMAIL' | 'OTP'
+  let pendingEmail = '';
 
-  mountEl.innerHTML = `
-    <section class="section-pad">
-      <div class="container" style="max-width:480px;">
-        <div class="bento-card bento-card--glow text-center" style="padding:var(--space-8);">
-          <span class="eyebrow">Founder Command Access</span>
-          <h1 style="font-size:1.7rem;">Sign In to GGH Obsidian</h1>
-          <p class="text-sm text-muted">
-            Protected by Google Identity verification and backend <code>ADMIN_EMAIL</code> whitelist.
-          </p>
-
-          ${clientReady ? `
-            <div id="gisButtonMount" style="display:flex;justify-content:center;margin:24px 0;"></div>
-            <p class="text-xs text-muted mb-0">6-hour secure session stored in browser tab only.</p>
-          ` : `
-            <div class="bento-card text-left mt-4" style="background:var(--accent-amber-soft);color:#78350F;border-color:var(--accent-amber);">
-              <strong>Google OAuth Client ID Not Set</strong>
-              <p class="text-xs mt-2 mb-0">
-                Add your free Google Cloud OAuth 2.0 Web Client ID to <code>frontend/js/config.js</code> (<code>GOOGLE_CLIENT_ID</code>) and Apps Script <code>Script Properties</code> to enable Admin sign-in.
+  function renderStep() {
+    mountEl.innerHTML = `
+      <section class="section-pad">
+        <div class="container" style="max-width:480px;">
+          <div class="bento-card bento-card--glow" style="padding:var(--space-8);">
+            <div class="text-center mb-4">
+              <span class="eyebrow">Founder Command Access</span>
+              <h1 style="font-size:1.7rem;">Sign In to GGH Obsidian</h1>
+              <p class="text-sm text-muted">
+                Zero-OAuth security: a 6-digit login code is emailed directly to the authorised Founder Gmail inbox.
               </p>
             </div>
-          `}
+
+            ${!backendReady ? `
+              <div class="bento-card" style="background:var(--accent-amber-soft);color:#78350F;border-color:var(--accent-amber);">
+                <strong>Backend URL Not Set</strong>
+                <p class="text-xs mt-2 mb-0">
+                  Paste your deployed Apps Script Web App URL into <code>frontend/js/config.js</code> first.
+                </p>
+              </div>
+            ` : step === 'EMAIL' ? `
+              <form id="otpRequestForm" class="form-grid">
+                <div class="form-group">
+                  <label class="form-label" for="admEmailInput">Founder Gmail Address *</label>
+                  <input id="admEmailInput" type="email" class="input" required placeholder="founder@gmail.com" value="${escapeHtml(pendingEmail)}" />
+                </div>
+                <button type="submit" id="btnReqOtp" class="btn btn-primary btn-lg btn-block">
+                  Send 6-Digit Login Code →
+                </button>
+              </form>
+            ` : `
+              <form id="otpVerifyForm" class="form-grid">
+                <div class="bento-card" style="background:var(--bg-elevated);padding:12px;">
+                  <div class="text-xs text-muted">Code sent to</div>
+                  <strong class="text-sm">${escapeHtml(pendingEmail)}</strong>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="admOtpInput">6-Digit Gmail Code *</label>
+                  <input id="admOtpInput" type="text" inputmode="numeric" maxlength="6" class="input mono-num" style="font-size:1.4rem;letter-spacing:0.3em;text-align:center;" required placeholder="123456" autofocus />
+                </div>
+                <button type="submit" id="btnVerifyOtp" class="btn btn-primary btn-lg btn-block">
+                  Verify &amp; Enter Obsidian ✓
+                </button>
+                <button type="button" id="btnOtpBack" class="btn btn-ghost btn-sm btn-block">
+                  ← Resend or Change Email
+                </button>
+              </form>
+            `}
+
+            <p class="text-xs text-muted text-center mt-4 mb-0">6-hour secure session stored in browser tab only.</p>
+          </div>
         </div>
-      </div>
-    </section>
-  `;
+      </section>
+    `;
 
-  if (!clientReady) return;
-
-  function initGis() {
-    if (!window.google || !window.google.accounts || !window.google.accounts.id) {
-      window.setTimeout(initGis, 250);
-      return;
-    }
-    const target = mountEl.querySelector('#gisButtonMount');
-    if (!target) return;
-
-    window.google.accounts.id.initialize({
-      client_id: FRONTEND_CONFIG.GOOGLE_CLIENT_ID,
-      callback: async (response) => {
-        try {
-          showToast('Verifying Founder credentials...');
-          const sess = await gghApi.adminLogin(response.credential);
-          setAdminSession(sess);
-          showToast(`Welcome back, ${sess.name}`);
-          onAuthenticated();
-        } catch (err) {
-          showToast(err.message || 'Admin sign-in denied.', 'error');
-        }
+    mountEl.querySelector('#otpRequestForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = mountEl.querySelector('#btnReqOtp');
+      const email = mountEl.querySelector('#admEmailInput').value.trim();
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      try {
+        await gghApi.requestAdminOtp(email);
+        pendingEmail = email;
+        step = 'OTP';
+        showToast('6-digit code sent to your Founder Gmail!');
+        renderStep();
+      } catch (err) {
+        showToast(err.message || 'Could not send login code.', 'error');
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
       }
     });
 
-    window.google.accounts.id.renderButton(target, {
-      theme: 'filled_black',
-      size: 'large',
-      shape: 'pill',
-      width: 280
+    mountEl.querySelector('#otpVerifyForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = mountEl.querySelector('#btnVerifyOtp');
+      const otp = mountEl.querySelector('#admOtpInput').value.trim();
+      btn.classList.add('is-loading');
+      btn.disabled = true;
+      try {
+        const sess = await gghApi.verifyAdminOtp(pendingEmail, otp);
+        setAdminSession(sess);
+        showToast('Welcome back, Founder!');
+        onAuthenticated();
+      } catch (err) {
+        showToast(err.message || 'Invalid code.', 'error');
+        btn.classList.remove('is-loading');
+        btn.disabled = false;
+      }
+    });
+
+    mountEl.querySelector('#btnOtpBack')?.addEventListener('click', () => {
+      step = 'EMAIL';
+      renderStep();
     });
   }
 
-  initGis();
+  renderStep();
 }
 
 function openQuickCommandPalette(overviewData, onNavigateTab) {
@@ -377,7 +418,6 @@ async function renderSettingsTab(el) {
 
     el.innerHTML = `
       <div class="grid-2 mb-6">
-        <!-- Business & Open-Issue Settings -->
         <div class="bento-card">
           <h3>Operational &amp; Policy Settings</h3>
           <p class="text-xs text-muted">All Section A Open Issues (thresholds, cut-off, guarantee copy, UPI ID, complexes) are live-editable here.</p>
@@ -447,7 +487,6 @@ async function renderSettingsTab(el) {
           </form>
         </div>
 
-        <!-- Drivers, Field Helpers & Backups -->
         <div style="display:flex;flex-direction:column;gap:var(--space-5);">
           <div class="bento-card">
             <h3>Toto Drivers &amp; Private Daily Links</h3>
@@ -500,7 +539,6 @@ async function renderSettingsTab(el) {
         </div>
       </div>
 
-      <!-- Immutable Audit Log -->
       <div class="bento-card">
         <h3 class="mb-3">Recent Security &amp; Financial Audit Log</h3>
         <div class="data-table-wrap">
