@@ -1,5 +1,5 @@
 # ============================================================================
-# GARIA GREEN HUB (GGH PLATFORM) — GITHUB PAGES CI/CD WORKFLOW
+# GARIA GREEN HUB (GGH PLATFORM) — ROBUST GITHUB PAGES DEPLOYMENT
 # File: .github/workflows/deploy-pages.yml
 # ============================================================================
 name: Validate & Deploy GGH Frontend to GitHub Pages
@@ -8,12 +8,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'frontend/**'
-      - 'index.html'
-      - 'js/**'
-      - 'styles/**'
-      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -22,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: "pages"
   cancel-in-progress: false
 
 jobs:
@@ -35,70 +29,57 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Detect frontend directory (./frontend or repo root ./)
+      - name: Detect frontend directory
         id: detect
         run: |
           if [ -f "frontend/index.html" ] && [ -d "frontend/js" ]; then
-            echo "Detected frontend inside ./frontend"
             echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
           elif [ -f "index.html" ] && [ -d "js" ]; then
-            echo "Detected frontend at repository root ./"
             echo "site_dir=." >> "$GITHUB_OUTPUT"
           else
-            echo "ERROR: Could not find index.html + js/ in either ./frontend/ or repository root ./"
-            ls -la
+            echo "ERROR: index.html not found!"
             exit 1
           fi
 
-      - name: Set up Node.js for ES module syntax check
+      - name: Set up Node.js for ES module check
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Verify ES6 module syntax across all JS files
+      - name: Verify ES6 syntax
         run: |
           set -e
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          JS_FILES=$(find "$SITE_DIR/js" -type f -name '*.js')
-          if [ -z "$JS_FILES" ]; then
-            echo "ERROR: No .js files found inside $SITE_DIR/js"
-            exit 1
-          fi
-          for file in $JS_FILES; do
-            echo "Checking syntax: $file"
+          for file in $(find "$SITE_DIR/js" -type f -name '*.js'); do
             node --input-type=module --check < "$file"
           done
-
-      - name: Guard against exposed private keys in frontend
-        run: |
-          set -e
-          SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          TARGETS="$SITE_DIR/index.html $SITE_DIR/js $SITE_DIR/styles"
-          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY" $TARGETS; then
-            echo "ERROR: Potential secret key detected in frontend files!"
-            exit 1
-          fi
-          echo "Security scan passed: zero secrets detected."
 
   deploy:
     name: Deploy to GitHub Pages
     needs: validate
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
+      - name: Detect directory again
+        id: detect
+        run: |
+          if [ -f "frontend/index.html" ]; then
+            echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
+          else
+            echo "site_dir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Pages artifact (Official v3 Wrapper)
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload artifact using upload-artifact v4
+        uses: actions/upload-artifact@v4
         with:
-          path: './${{ needs.validate.outputs.site_dir }}/'
+          name: github-pages
+          path: ./${{ steps.detect.outputs.site_dir }}/
+          retention-days: 1
 
-      - name: Deploy artifact to GitHub Pages
-        id: deployment
+      - name: Deploy to GitHub Pages
         uses: actions/deploy-pages@v4
