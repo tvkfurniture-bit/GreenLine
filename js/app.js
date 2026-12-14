@@ -39,6 +39,13 @@ import { renderDriverPortalPage } from './pages/driverPortal.js';
 import { renderHelperPortalPage } from './pages/helperPortal.js';
 import { renderAdminDashboardPage } from './pages/adminDashboard.js';
 
+const DATA_FIRST_ROUTES = new Set([
+  FRONTEND_CONFIG.ROUTES.CATALOGUE,
+  FRONTEND_CONFIG.ROUTES.PLANT,
+  FRONTEND_CONFIG.ROUTES.CARE,
+  FRONTEND_CONFIG.ROUTES.INNER_CIRCLE
+]);
+
 function parseHashRoute() {
   const rawHash = window.location.hash.replace(/^#/, '') || 'home';
   const [pathPart, queryPart] = rawHash.split('?');
@@ -159,12 +166,10 @@ async function renderCurrentRoute() {
   const { route, param, queryParams } = parseHashRoute();
   if (queryParams.ref) setReferralSource(queryParams.ref);
 
-  // Sync active nav highlight
   document.querySelectorAll('[data-nav]').forEach((link) => {
     link.classList.toggle('active', link.getAttribute('data-nav') === route);
   });
 
-  // Close mobile nav drawer on navigation
   document.getElementById('mobileNavDrawer')?.classList.add('hidden');
   document.getElementById('btnMobileMenu')?.setAttribute('aria-expanded', 'false');
 
@@ -221,13 +226,11 @@ async function renderCurrentRoute() {
 }
 
 async function initApp() {
-  // Capture optional ?ref=... query param from root URL
   const rootParams = new URLSearchParams(window.location.search);
   if (rootParams.get('ref')) {
     setReferralSource(rootParams.get('ref'));
   }
 
-  // Bind UI chrome listeners
   document.getElementById('btnOpenCart')?.addEventListener('click', openCartDrawer);
   document.getElementById('btnMobileDockCheckout')?.addEventListener('click', openCartDrawer);
   document.getElementById('btnCloseCart')?.addEventListener('click', closeCartDrawer);
@@ -235,6 +238,16 @@ async function initApp() {
 
   document.getElementById('btnCloseModal')?.addEventListener('click', closeModal);
   document.getElementById('modalBackdrop')?.addEventListener('click', closeModal);
+
+  // Track open modal state on body for clean print isolation (DEF-005)
+  const modalRoot = document.getElementById('modalRoot');
+  if (modalRoot && typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => {
+      document.body.classList.toggle('modal-is-open', !modalRoot.classList.contains('hidden'));
+    });
+    obs.observe(modalRoot, { attributes: true, attributeFilter: ['class'] });
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeModal();
@@ -285,21 +298,36 @@ async function initApp() {
 
   window.addEventListener('hashchange', renderCurrentRoute);
 
-  // Render initial shell immediately, then hydrate from Google Apps Script
-  await renderCurrentRoute();
+  const initial = parseHashRoute();
+  const waitDataFirst = isBackendConfigured() && DATA_FIRST_ROUTES.has(initial.route);
 
-  if (isBackendConfigured()) {
-    const { queryParams, route } = parseHashRoute();
+  if (waitDataFirst) {
+    syncThemeForRoute(initial.route);
+    const mountEl = document.getElementById('appMain');
+    if (mountEl) {
+      mountEl.innerHTML = '<div class="container section-pad"><div class="skeleton-hero"></div></div>';
+    }
     try {
       await loadPublicBootstrap({
-        innerCircleToken: route === 'inner-circle' ? (queryParams.token || '') : ''
+        innerCircleToken: initial.route === 'inner-circle' ? (initial.queryParams.token || '') : ''
       });
-      // Re-render public views once live 100-plant catalogue arrives
-      if (!['driver', 'helper', 'admin'].includes(route)) {
+    } catch (e) {
+      // Handled gracefully by route view
+    }
+    await renderCurrentRoute();
+    return;
+  }
+
+  await renderCurrentRoute();
+
+  if (isBackendConfigured() && !['driver', 'helper', 'admin'].includes(initial.route)) {
+    try {
+      await loadPublicBootstrap({ innerCircleToken: '' });
+      if (parseHashRoute().route === 'home') {
         await renderCurrentRoute();
       }
     } catch (e) {
-      // Error surfaced cleanly by individual views
+      // Error surfaced cleanly by views
     }
   }
 }
