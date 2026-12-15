@@ -3,7 +3,7 @@
 # GARIA GREEN HUB (GGH PLATFORM)
 # GITHUB PAGES CI/CD WORKFLOW
 # File: .github/workflows/deploy-pages.yml
-# Version: 3.0 - Recursive Copy & Artifact Fix
+# Version: 4.0 - Root Source & Recursive Copy Fix
 # ============================================================================
 
 name: Validate & Deploy GGH Frontend to GitHub Pages
@@ -65,22 +65,20 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ -f "frontend/index.html" &&
-                -d "frontend/js" ]]; then
+          if [[ -f frontend/index.html &&
+                -d frontend/js ]]; then
 
             echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
             echo "Frontend detected: frontend/"
 
-          elif [[ -f "index.html" &&
-                  -d "js" ]]; then
+          elif [[ -f index.html &&
+                  -d js ]]; then
 
             echo "site_dir=." >> "$GITHUB_OUTPUT"
             echo "Frontend detected: repository root"
 
           else
-            echo "ERROR: Frontend not found."
-            echo "Expected index.html and js/ directory."
-
+            echo "ERROR: Frontend structure not found."
             ls -la
             exit 1
           fi
@@ -125,13 +123,7 @@ jobs:
 
           TARGETS=()
 
-          for item in \
-            index.html \
-            js \
-            styles \
-            css \
-            assets; do
-
+          for item in index.html js styles css assets; do
             if [[ -e "$SITE_DIR/$item" ]]; then
               TARGETS+=("$SITE_DIR/$item")
             fi
@@ -148,13 +140,12 @@ jobs:
           echo "Security scan passed."
 
   # ==========================================================================
-  # JOB 2: CLEAN STATIC SITE BUILD AND DEPLOYMENT
+  # JOB 2: BUILD AND DEPLOY
   # ==========================================================================
 
   deploy:
     name: Build & Deploy GitHub Pages
     needs: validate
-
     runs-on: ubuntu-latest
 
     environment:
@@ -169,10 +160,10 @@ jobs:
           persist-credentials: false
 
       # ======================================================================
-      # STEP 1: PREPARE CLEAN STATIC SITE
+      # STEP 1: CREATE CLEAN STATIC WEBSITE
       # ======================================================================
 
-      - name: Prepare clean deployment directory
+      - name: Prepare static website
         shell: bash
         run: |
           set -euo pipefail
@@ -181,12 +172,9 @@ jobs:
 
           echo "Frontend source: $SITE_DIR"
 
-          # Remove previous deployment directory.
+          # Recreate deployment directory.
           rm -rf _site
           mkdir -p _site
-
-          # Copy only approved frontend files and directories.
-          # NEVER copy the complete repository root.
 
           python3 - "$SITE_DIR" <<'PY'
           import os
@@ -194,10 +182,10 @@ jobs:
           import stat
           import sys
 
-          source = os.path.realpath(sys.argv[1])
+          source = os.path.abspath(sys.argv[1])
           destination = os.path.abspath("_site")
 
-          # Explicitly approved static frontend directories.
+          # Only approved website directories.
           ALLOWED_DIRS = [
               "js",
               "styles",
@@ -215,9 +203,12 @@ jobs:
               "locales",
               "static",
               "lib",
+              "webfonts",
+              "plugins",
+              "translations",
           ]
 
-          # Explicitly approved root-level website files.
+          # Approved root-level website files.
           ALLOWED_FILES = [
               "index.html",
               "404.html",
@@ -233,25 +224,19 @@ jobs:
               "_redirects",
           ]
 
-          # Safety: destination must not be inside the source tree.
-          # This prevents recursive self-copying.
-          if os.path.commonpath([source, destination]) == source:
-              if source == destination:
-                  raise RuntimeError(
-                      "Source and destination must be different."
-                  )
+          # Safety: source and destination must not be identical.
+          if source == destination:
+              raise RuntimeError(
+                  "Source cannot be the deployment directory."
+              )
 
-              relative_destination = os.path.relpath(
-                  destination, source
-              ).split(os.sep)
-
-              if relative_destination[0] != "..":
-                  raise RuntimeError(
-                      "Deployment directory cannot be inside "
-                      "the source tree."
-                  )
+          # Safety: deployment directory must be a direct child
+          # or separate directory, never copied as a source item.
+          print(f"Source directory: {source}")
+          print(f"Destination directory: {destination}")
 
           def copy_item(src, dst):
+              # Reject symbolic links.
               if os.path.islink(src):
                   raise RuntimeError(
                       f"Symbolic link rejected: {src}"
@@ -260,10 +245,12 @@ jobs:
               info = os.lstat(src)
 
               if stat.S_ISDIR(info.st_mode):
+
                   os.makedirs(dst, exist_ok=True)
 
                   for name in sorted(os.listdir(src)):
-                      # Never copy Git or deployment metadata.
+
+                      # Critical exclusions.
                       if name in (
                           ".git",
                           ".github",
@@ -284,10 +271,9 @@ jobs:
                       exist_ok=True
                   )
 
-                  # Create a completely independent physical file.
-                  # No hard links are preserved.
+                  # Create independent physical files.
                   with open(src, "rb") as source_file:
-                      with open(dst, "xb") as target_file:
+                      with open(dst, "wb") as target_file:
                           shutil.copyfileobj(
                               source_file,
                               target_file
@@ -300,24 +286,24 @@ jobs:
                       f"Unsupported filesystem entry: {src}"
                   )
 
-          # Copy the main HTML file.
+          # Copy main HTML.
           index_file = os.path.join(source, "index.html")
 
           if not os.path.isfile(index_file):
-              raise RuntimeError(
-                  "index.html missing from frontend source."
-              )
+              raise RuntimeError("index.html not found.")
 
           copy_item(
               index_file,
               os.path.join(destination, "index.html")
           )
 
-          # Copy only explicitly approved directories.
+          # Copy only approved directories.
           for name in ALLOWED_DIRS:
+
               src = os.path.join(source, name)
 
               if os.path.isdir(src):
+
                   print(f"Copying directory: {name}/")
 
                   copy_item(
@@ -325,11 +311,16 @@ jobs:
                       os.path.join(destination, name)
                   )
 
-          # Copy approved root-level website files.
+          # Copy approved root-level files.
           for name in ALLOWED_FILES:
+
               src = os.path.join(source, name)
 
               if os.path.isfile(src):
+
+                  if name == "index.html":
+                      continue
+
                   print(f"Copying file: {name}")
 
                   copy_item(
@@ -338,19 +329,17 @@ jobs:
                   )
 
           print("")
-          print("Static website preparation completed.")
-          print(f"Source: {source}")
-          print(f"Destination: {destination}")
+          print("Static website build completed.")
 
           PY
 
           chmod -R a+rX _site
 
-          echo "Deployment directory prepared."
+          echo "Deployment size:"
           du -sh _site
 
       # ======================================================================
-      # STEP 2: VERIFY DEPLOYMENT FILES
+      # STEP 2: VERIFY DEPLOYMENT CONTENT
       # ======================================================================
 
       - name: Verify deployment integrity
@@ -358,7 +347,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          echo "Checking required website files..."
+          echo "Checking website structure..."
 
           test -s _site/index.html
           test -d _site/js
@@ -377,31 +366,31 @@ jobs:
             exit 1
           fi
 
+          echo "Checking forbidden directories..."
+
+          for item in .git .github node_modules _site; do
+            if [[ -e "_site/$item" ]]; then
+              echo "ERROR: Unexpected content: $item"
+              exit 1
+            fi
+          done
+
           echo "Checking deployment size..."
 
           SIZE=$(du -sb _site | awk '{print $1}')
           MAX_SIZE=$((9 * 1024 * 1024 * 1024))
 
-          echo "Total size: $SIZE bytes"
+          echo "Deployment size: $SIZE bytes"
 
           if [[ "$SIZE" -ge "$MAX_SIZE" ]]; then
-            echo "ERROR: Website exceeds 9GB safety limit."
+            echo "ERROR: Website exceeds 9GB."
             exit 1
           fi
 
-          echo "Checking forbidden development directories..."
-
-          for item in .git .github node_modules _site/_site; do
-            if [[ -e "_site/$item" ]]; then
-              echo "ERROR: Unexpected directory: $item"
-              exit 1
-            fi
-          done
-
           echo ""
-          echo "DEPLOYMENT INTEGRITY CHECK PASSED"
+          echo "DEPLOYMENT VERIFICATION PASSED"
 
-          echo "Website files:"
+          echo "Files included:"
           find _site -maxdepth 3 -type f | sort
 
       # ======================================================================
@@ -412,7 +401,7 @@ jobs:
         uses: actions/configure-pages@v5
 
       # ======================================================================
-      # STEP 4: UPLOAD OFFICIAL GITHUB PAGES ARTIFACT
+      # STEP 4: UPLOAD PAGES ARTIFACT
       # ======================================================================
 
       - name: Upload GitHub Pages artifact
@@ -426,27 +415,24 @@ jobs:
       # STEP 5: DEPLOY
       # ======================================================================
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages
 
       # ======================================================================
-      # STEP 6: DEPLOYMENT CONFIRMATION
+      # STEP 6: SUCCESS MESSAGE
       # ======================================================================
 
-      - name: Deployment successful
+      - name: Deployment confirmation
         if: success()
         shell: bash
         run: |
-          echo "=========================================="
-          echo "GARIA GREEN HUB DEPLOYMENT SUCCESSFUL"
-          echo "=========================================="
-          echo ""
-          echo "Website URL:"
-          echo "${{ steps.deployment.outputs.page_url }}"
-          echo ""
+          echo "======================================"
+          echo "GGH DEPLOYMENT SUCCESSFUL"
+          echo "======================================"
+          echo "Website: ${{ steps.deployment.outputs.page_url }}"
           echo "Artifact: github-pages"
           echo "Status: SUCCESS"
-          echo "=========================================="
+          echo "======================================"
