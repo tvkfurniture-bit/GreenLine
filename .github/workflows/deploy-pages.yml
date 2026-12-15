@@ -1,7 +1,10 @@
+
 # ============================================================================
-# GARIA GREEN HUB (GGH PLATFORM) — GITHUB PAGES CI/CD WORKFLOW
+# GARIA GREEN HUB (GGH PLATFORM)
+# GitHub Pages CI/CD Workflow
 # File: .github/workflows/deploy-pages.yml
 # ============================================================================
+
 name: Validate & Deploy GGH Frontend to GitHub Pages
 
 on:
@@ -14,6 +17,7 @@ on:
       - 'js/**'
       - 'styles/**'
       - '.github/workflows/deploy-pages.yml'
+
   workflow_dispatch:
 
 permissions:
@@ -22,103 +26,273 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: github-pages
   cancel-in-progress: false
 
 jobs:
+
+  # ==========================================================================
+  # JOB 1: VALIDATION
+  # ==========================================================================
+
   validate:
-    name: Syntax & Security Check
+    name: Frontend Validation
     runs-on: ubuntu-latest
+
     outputs:
       site_dir: ${{ steps.detect.outputs.site_dir }}
+
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Detect frontend directory (./frontend or repo root ./)
+      - name: Detect frontend directory
         id: detect
+        shell: bash
         run: |
-          if [ -f "frontend/index.html" ] && [ -d "frontend/js" ]; then
-            echo "Detected frontend inside ./frontend"
+          set -euo pipefail
+
+          if [[ -f "frontend/index.html" &&
+                -d "frontend/js" &&
+                -d "frontend/styles" ]]; then
+
             echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
-          elif [ -f "index.html" ] && [ -d "js" ]; then
-            echo "Detected frontend at repository root ./"
+            echo "Frontend detected in frontend/"
+
+          elif [[ -f "index.html" &&
+                  -d "js" &&
+                  -d "styles" ]]; then
+
             echo "site_dir=." >> "$GITHUB_OUTPUT"
+            echo "Frontend detected in repository root"
+
           else
-            echo "ERROR: Could not find index.html + js/ in either ./frontend/ or repository root ./"
-            ls -la
+            echo "ERROR: Frontend structure not found."
+            echo "Expected index.html, js/, and styles/."
             exit 1
           fi
 
-      - name: Set up Node.js for ES module syntax check
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Verify ES6 module syntax across all JS files
+      - name: Validate JavaScript syntax
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
+
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          JS_FILES=$(find "$SITE_DIR/js" -type f -name '*.js')
-          if [ -z "$JS_FILES" ]; then
-            echo "ERROR: No .js files found inside $SITE_DIR/js"
+
+          mapfile -d '' JS_FILES < <(
+            find "$SITE_DIR/js" -type f -name '*.js' -print0
+          )
+
+          if [[ ${#JS_FILES[@]} -eq 0 ]]; then
+            echo "ERROR: No JavaScript files found."
             exit 1
           fi
-          for file in $JS_FILES; do
-            echo "Checking syntax: $file"
+
+          for file in "${JS_FILES[@]}"; do
+            echo "Checking: $file"
             node --input-type=module --check < "$file"
           done
 
-      - name: Guard against exposed private keys in frontend
+          echo "JavaScript syntax validation passed."
+
+      - name: Scan frontend for exposed secrets
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
+
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          TARGETS="$SITE_DIR/index.html $SITE_DIR/js $SITE_DIR/styles"
-          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY" $TARGETS; then
-            echo "ERROR: Potential secret key detected in frontend files!"
+
+          if grep -rnE \
+            'AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY' \
+            "$SITE_DIR/index.html" \
+            "$SITE_DIR/js" \
+            "$SITE_DIR/styles"; then
+
+            echo "ERROR: Potential exposed secret detected."
             exit 1
           fi
-          echo "Security scan passed: zero secrets detected."
+
+          echo "Security scan passed."
+
+  # ==========================================================================
+  # JOB 2: DEPLOYMENT
+  # ==========================================================================
 
   deploy:
     name: Deploy to GitHub Pages
     needs: validate
+
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Stage clean static site into _site (dereferencing symlinks)
+      - name: Prepare completely independent static site
+        shell: bash
         run: |
-          set -e
+          set -euo pipefail
+
           SITE_DIR="${{ needs.validate.outputs.site_dir }}"
+
           rm -rf _site
           mkdir -p _site
-          # -rL ensures symlinks are fully dereferenced into normal physical files
-          cp -rL "$SITE_DIR/index.html" _site/
-          cp -rL "$SITE_DIR/styles" _site/
-          cp -rL "$SITE_DIR/js" _site/
-          
-          # Double check and remove any accidental symlinks or hard links
-          find _site -type l -delete
-          
+
+          # Copy actual file contents, not filesystem links.
+          # cp -a is deliberately avoided because it preserves hard links.
+
+          python3 - "$SITE_DIR" <<'PY'
+          import os
+          import shutil
+          import stat
+          import sys
+
+          source = os.path.abspath(sys.argv[1])
+          destination = os.path.abspath("_site")
+
+          def copy_directory(src, dst):
+              os.makedirs(dst, exist_ok=True)
+
+              for name in os.listdir(src):
+                  source_path = os.path.join(src, name)
+                  destination_path = os.path.join(dst, name)
+
+                  if os.path.islink(source_path):
+                      raise RuntimeError(
+                          f"Symbolic link found in source: {source_path}"
+                      )
+
+                  info = os.lstat(source_path)
+
+                  if stat.S_ISDIR(info.st_mode):
+                      copy_directory(source_path, destination_path)
+
+                  elif stat.S_ISREG(info.st_mode):
+                      # Open and write a new independent file.
+                      with open(source_path, "rb") as source_file:
+                          with open(destination_path, "wb") as target_file:
+                              shutil.copyfileobj(source_file, target_file)
+
+                      os.chmod(destination_path, 0o644)
+
+                  else:
+                      raise RuntimeError(
+                          f"Unsupported filesystem entry: {source_path}"
+                      )
+
+          required = [
+              "index.html",
+              "js",
+              "styles"
+          ]
+
+          for item in required:
+              path = os.path.join(source, item)
+
+              if not os.path.exists(path):
+                  raise RuntimeError(f"Missing required item: {path}")
+
+          for item in required:
+              source_path = os.path.join(source, item)
+              destination_path = os.path.join(destination, item)
+
+              if os.path.islink(source_path):
+                  raise RuntimeError(
+                      f"Required item is a symbolic link: {source_path}"
+                  )
+
+              if os.path.isdir(source_path):
+                  copy_directory(source_path, destination_path)
+
+              elif os.path.isfile(source_path):
+                  with open(source_path, "rb") as src:
+                      with open(destination_path, "wb") as dst:
+                          shutil.copyfileobj(src, dst)
+
+                  os.chmod(destination_path, 0o644)
+
+              else:
+                  raise RuntimeError(f"Invalid item: {source_path}")
+
+          print("Static site copied successfully.")
+          PY
+
           chmod -R a+rX _site
-          ls -la _site
+
+      - name: Verify deployment artifact integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "Checking for symbolic links..."
+
+          if find _site -type l -print -quit | grep -q .; then
+            echo "ERROR: Symbolic links detected."
+            exit 1
+          fi
+
+          echo "Checking for hard-linked files..."
+
+          if find _site -type f -links +1 -print -quit | grep -q .; then
+            echo "ERROR: Hard-linked files detected."
+            exit 1
+          fi
+
+          echo "Checking deployment size..."
+
+          SIZE=$(du -sb _site | awk '{print $1}')
+          MAX_SIZE=$((9 * 1024 * 1024 * 1024))
+
+          echo "Deployment size: $SIZE bytes"
+
+          if [[ "$SIZE" -ge "$MAX_SIZE" ]]; then
+            echo "ERROR: Deployment exceeds the safety size limit."
+            exit 1
+          fi
+
+          echo "Checking required files..."
+
+          test -f _site/index.html
+          test -d _site/js
+          test -d _site/styles
+
+          echo "Final deployment verification passed."
+
+          echo "Deployment contents:"
+          find _site -maxdepth 3 -type f -print
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload Pages artifact (v4 direct folder upload)
-        uses: actions/upload-artifact@v4
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: github-pages
-          path: _site/
+          path: _site
           retention-days: 1
-          if-no-files-found: error
 
-      - name: Deploy artifact to GitHub Pages
+      - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Display deployment URL
+        if: success()
+        run: |
+          echo "======================================"
+          echo "GGH DEPLOYMENT SUCCESSFUL"
+          echo "======================================"
+          echo "Website: ${{ steps.deployment.outputs.page_url }}"
