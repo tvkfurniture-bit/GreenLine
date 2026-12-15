@@ -14,7 +14,7 @@
 export function renderHeroTelemetryIllustration(cutoffLabel = '4:00 PM IST') {
   return `
     <div class="bento-card bento-card--glow" style="position:relative;overflow:hidden;padding:0;border-radius:var(--radius-card);box-shadow:var(--shadow-md);">
-      <svg viewBox="0 0 540 420" width="100%" height="auto" role="img" aria-label="Garia Green Hub balcony plant delivery preview in South Kolkata" style="display:block;">
+      <svg viewBox="0 0 540 420" width="100%" role="img" style="display:block;height:auto;" aria-label="Garia Green Hub balcony plant delivery preview in South Kolkata" style="display:block;">
         <defs>
           <linearGradient id="balconySky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#E8EFEA"/>
