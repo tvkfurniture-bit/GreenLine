@@ -545,6 +545,7 @@
 }
 
 /* Mobile: Native Touch Bottom Sheet (<768px) */
+/* Mobile: Native Touch Bottom Sheet (<768px) */
 @media (max-width: 767px) {
   .cart-drawer {
     top: auto;
@@ -552,17 +553,25 @@
     right: 0;
     bottom: 0;
     width: 100%;
-    max-height: 90vh;
+    max-height: 85vh; /* Prevents overflow past screen */
     border-radius: var(--radius-sheet);
     border-top: 1px solid var(--border-strong);
     padding-bottom: var(--safe-bottom);
-    animation: ggh-sheet-up var(--dur-base) var(--ease-spring);
+    display: flex;
+    flex-direction: column; /* Enables vertical flex layout */
   }
 
   .drawer-header {
-    position: relative;
-    padding-top: var(--space-5);
+    flex-shrink: 0; /* Keeps header fixed at top of sheet */
   }
+
+  .drawer-body {
+    overflow-y: auto; /* Makes items & form scrollable */
+    flex: 1 1 auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(var(--space-8) + var(--safe-bottom));
+  }
+}
   /* Physical Sheet Grab Handle */
   .drawer-header::before {
     content: '';
