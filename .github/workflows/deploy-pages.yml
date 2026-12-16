@@ -1,11 +1,7 @@
-
 # ============================================================================
-# GARIA GREEN HUB (GGH PLATFORM)
-# GITHUB PAGES CI/CD WORKFLOW
+# GARIA GREEN HUB (GGH PLATFORM) — GITHUB PAGES CI/CD WORKFLOW
 # File: .github/workflows/deploy-pages.yml
-# Version: 4.0 - Root Source & Recursive Copy Fix
 # ============================================================================
-
 name: Validate & Deploy GGH Frontend to GitHub Pages
 
 on:
@@ -17,17 +13,7 @@ on:
       - 'index.html'
       - 'js/**'
       - 'styles/**'
-      - 'css/**'
-      - 'assets/**'
-      - 'images/**'
-      - 'img/**'
-      - 'fonts/**'
-      - 'components/**'
-      - 'data/**'
-      - 'src/**'
-      - 'vendor/**'
       - '.github/workflows/deploy-pages.yml'
-
   workflow_dispatch:
 
 permissions:
@@ -36,403 +22,95 @@ permissions:
   id-token: write
 
 concurrency:
-  group: github-pages
+  group: pages
   cancel-in-progress: false
 
 jobs:
-
-  # ==========================================================================
-  # JOB 1: VALIDATION
-  # ==========================================================================
-
   validate:
-    name: Frontend Validation
+    name: Syntax & Security Check
     runs-on: ubuntu-latest
-
     outputs:
       site_dir: ${{ steps.detect.outputs.site_dir }}
-
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
-      - name: Detect frontend directory
+      - name: Detect frontend directory (./frontend or repo root ./)
         id: detect
-        shell: bash
         run: |
-          set -euo pipefail
-
-          if [[ -f frontend/index.html &&
-                -d frontend/js ]]; then
-
+          if [ -f "frontend/index.html" ] && [ -d "frontend/js" ]; then
             echo "site_dir=frontend" >> "$GITHUB_OUTPUT"
-            echo "Frontend detected: frontend/"
-
-          elif [[ -f index.html &&
-                  -d js ]]; then
-
+          elif [ -f "index.html" ] && [ -d "js" ]; then
             echo "site_dir=." >> "$GITHUB_OUTPUT"
-            echo "Frontend detected: repository root"
-
           else
-            echo "ERROR: Frontend structure not found."
-            ls -la
+            echo "ERROR: Could not find index.html + js/ in either ./frontend/ or repository root ./"
             exit 1
           fi
 
-      - name: Set up Node.js
+      - name: Set up Node.js for ES module syntax check
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Validate JavaScript syntax
-        shell: bash
+      - name: Verify ES6 module syntax across all JS files
         run: |
-          set -euo pipefail
-
+          set -e
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-
-          mapfile -d '' JS_FILES < <(
-            find "$SITE_DIR/js" \
-              -type f \
-              -name '*.js' \
-              -print0
-          )
-
-          if [[ ${#JS_FILES[@]} -eq 0 ]]; then
-            echo "ERROR: No JavaScript files found."
+          JS_FILES=$(find "$SITE_DIR/js" -type f -name '*.js')
+          if [ -z "$JS_FILES" ]; then
+            echo "ERROR: No .js files found inside $SITE_DIR/js"
             exit 1
           fi
-
-          for file in "${JS_FILES[@]}"; do
-            echo "Checking: $file"
+          for file in $JS_FILES; do
             node --input-type=module --check < "$file"
           done
 
-          echo "JavaScript validation passed."
-
-      - name: Scan frontend for exposed secrets
-        shell: bash
+      - name: Guard against exposed private keys in frontend
         run: |
-          set -euo pipefail
-
+          set -e
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-
-          TARGETS=()
-
-          for item in index.html js styles css assets; do
-            if [[ -e "$SITE_DIR/$item" ]]; then
-              TARGETS+=("$SITE_DIR/$item")
-            fi
-          done
-
-          if grep -rnE \
-            'AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY' \
-            "${TARGETS[@]}"; then
-
-            echo "ERROR: Potential exposed secret detected."
+          TARGETS="$SITE_DIR/index.html $SITE_DIR/js $SITE_DIR/styles"
+          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY" $TARGETS; then
+            echo "ERROR: Potential secret key detected in frontend files!"
             exit 1
           fi
 
-          echo "Security scan passed."
-
-  # ==========================================================================
-  # JOB 2: BUILD AND DEPLOY
-  # ==========================================================================
-
   deploy:
-    name: Build & Deploy GitHub Pages
+    name: Deploy to GitHub Pages
     needs: validate
     runs-on: ubuntu-latest
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      # ======================================================================
-      # STEP 1: CREATE CLEAN STATIC WEBSITE
-      # ======================================================================
-
-      - name: Prepare static website
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          SITE_DIR="${{ needs.validate.outputs.site_dir }}"
-
-          echo "Frontend source: $SITE_DIR"
-
-          # Recreate deployment directory.
-          rm -rf _site
-          mkdir -p _site
-
-          python3 - "$SITE_DIR" <<'PY'
-          import os
-          import shutil
-          import stat
-          import sys
-
-          source = os.path.abspath(sys.argv[1])
-          destination = os.path.abspath("_site")
-
-          # Only approved website directories.
-          ALLOWED_DIRS = [
-              "js",
-              "styles",
-              "css",
-              "assets",
-              "images",
-              "img",
-              "fonts",
-              "components",
-              "data",
-              "src",
-              "vendor",
-              "media",
-              "icons",
-              "locales",
-              "static",
-              "lib",
-              "webfonts",
-              "plugins",
-              "translations",
-          ]
-
-          # Approved root-level website files.
-          ALLOWED_FILES = [
-              "index.html",
-              "404.html",
-              "favicon.ico",
-              "favicon.svg",
-              "favicon.png",
-              "robots.txt",
-              "sitemap.xml",
-              "manifest.json",
-              "site.webmanifest",
-              "browserconfig.xml",
-              "_headers",
-              "_redirects",
-          ]
-
-          # Safety: source and destination must not be identical.
-          if source == destination:
-              raise RuntimeError(
-                  "Source cannot be the deployment directory."
-              )
-
-          # Safety: deployment directory must be a direct child
-          # or separate directory, never copied as a source item.
-          print(f"Source directory: {source}")
-          print(f"Destination directory: {destination}")
-
-          def copy_item(src, dst):
-              # Reject symbolic links.
-              if os.path.islink(src):
-                  raise RuntimeError(
-                      f"Symbolic link rejected: {src}"
-                  )
-
-              info = os.lstat(src)
-
-              if stat.S_ISDIR(info.st_mode):
-
-                  os.makedirs(dst, exist_ok=True)
-
-                  for name in sorted(os.listdir(src)):
-
-                      # Critical exclusions.
-                      if name in (
-                          ".git",
-                          ".github",
-                          "_site",
-                          "node_modules",
-                      ):
-                          continue
-
-                      copy_item(
-                          os.path.join(src, name),
-                          os.path.join(dst, name)
-                      )
-
-              elif stat.S_ISREG(info.st_mode):
-
-                  os.makedirs(
-                      os.path.dirname(dst),
-                      exist_ok=True
-                  )
-
-                  # Create independent physical files.
-                  with open(src, "rb") as source_file:
-                      with open(dst, "wb") as target_file:
-                          shutil.copyfileobj(
-                              source_file,
-                              target_file
-                          )
-
-                  os.chmod(dst, 0o644)
-
-              else:
-                  raise RuntimeError(
-                      f"Unsupported filesystem entry: {src}"
-                  )
-
-          # Copy main HTML.
-          index_file = os.path.join(source, "index.html")
-
-          if not os.path.isfile(index_file):
-              raise RuntimeError("index.html not found.")
-
-          copy_item(
-              index_file,
-              os.path.join(destination, "index.html")
-          )
-
-          # Copy only approved directories.
-          for name in ALLOWED_DIRS:
-
-              src = os.path.join(source, name)
-
-              if os.path.isdir(src):
-
-                  print(f"Copying directory: {name}/")
-
-                  copy_item(
-                      src,
-                      os.path.join(destination, name)
-                  )
-
-          # Copy approved root-level files.
-          for name in ALLOWED_FILES:
-
-              src = os.path.join(source, name)
-
-              if os.path.isfile(src):
-
-                  if name == "index.html":
-                      continue
-
-                  print(f"Copying file: {name}")
-
-                  copy_item(
-                      src,
-                      os.path.join(destination, name)
-                  )
-
-          print("")
-          print("Static website build completed.")
-
-          PY
-
-          chmod -R a+rX _site
-
-          echo "Deployment size:"
-          du -sh _site
-
-      # ======================================================================
-      # STEP 2: VERIFY DEPLOYMENT CONTENT
-      # ======================================================================
-
-      - name: Verify deployment integrity
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          echo "Checking website structure..."
-
-          test -s _site/index.html
-          test -d _site/js
-
-          echo "Checking symbolic links..."
-
-          if find _site -type l -print -quit | grep -q .; then
-            echo "ERROR: Symbolic links detected."
-            exit 1
-          fi
-
-          echo "Checking hard links..."
-
-          if find _site -type f -links +1 -print -quit | grep -q .; then
-            echo "ERROR: Hard links detected."
-            exit 1
-          fi
-
-          echo "Checking forbidden directories..."
-
-          for item in .git .github node_modules _site; do
-            if [[ -e "_site/$item" ]]; then
-              echo "ERROR: Unexpected content: $item"
-              exit 1
-            fi
-          done
-
-          echo "Checking deployment size..."
-
-          SIZE=$(du -sb _site | awk '{print $1}')
-          MAX_SIZE=$((9 * 1024 * 1024 * 1024))
-
-          echo "Deployment size: $SIZE bytes"
-
-          if [[ "$SIZE" -ge "$MAX_SIZE" ]]; then
-            echo "ERROR: Website exceeds 9GB."
-            exit 1
-          fi
-
-          echo ""
-          echo "DEPLOYMENT VERIFICATION PASSED"
-
-          echo "Files included:"
-          find _site -maxdepth 3 -type f | sort
-
-      # ======================================================================
-      # STEP 3: CONFIGURE GITHUB PAGES
-      # ======================================================================
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      # ======================================================================
-      # STEP 4: UPLOAD PAGES ARTIFACT
-      # ======================================================================
+      - name: Stage & package dereferenced artifact.tar
+        run: |
+          set -e
+          SITE_DIR="${{ needs.validate.outputs.site_dir }}"
+          rm -rf _site _pkg
+          mkdir -p _site _pkg
+          cp -rL "$SITE_DIR/index.html" _site/
+          cp -rL "$SITE_DIR/styles" _site/
+          cp -rL "$SITE_DIR/js" _site/
+          find _site -type l -delete
+          chmod -R a+rX _site
+          tar --dereference --hard-dereference -cvf _pkg/artifact.tar -C _site .
+          ls -lh _pkg/artifact.tar
 
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload Pages artifact (v4)
+        uses: actions/upload-artifact@v4
         with:
           name: github-pages
-          path: _site/
+          path: _pkg/artifact.tar
           retention-days: 1
+          if-no-files-found: error
 
-      # ======================================================================
-      # STEP 5: DEPLOY
-      # ======================================================================
-
-      - name: Deploy GitHub Pages
+      - name: Deploy artifact to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages
-
-      # ======================================================================
-      # STEP 6: SUCCESS MESSAGE
-      # ======================================================================
-
-      - name: Deployment confirmation
-        if: success()
-        shell: bash
-        run: |
-          echo "======================================"
-          echo "GGH DEPLOYMENT SUCCESSFUL"
-          echo "======================================"
-          echo "Website: ${{ steps.deployment.outputs.page_url }}"
-          echo "Artifact: github-pages"
-          echo "Status: SUCCESS"
-          echo "======================================"
