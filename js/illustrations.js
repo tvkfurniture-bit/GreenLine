@@ -14,7 +14,7 @@
 export function renderHeroTelemetryIllustration(cutoffLabel = '4:00 PM IST') {
   return `
     <div class="bento-card bento-card--glow" style="position:relative;overflow:hidden;padding:0;border-radius:var(--radius-card);box-shadow:var(--shadow-md);">
-      <svg viewBox="0 0 540 420" width="100%" role="img" style="display:block;height:auto;" aria-label="Garia Green Hub balcony plant delivery preview in South Kolkata" style="display:block;">
+      <svg viewBox="0 0 540 420" width="100%" role="img" aria-label="Garia Green Hub balcony plant delivery preview in South Kolkata" style="display:block;height:auto;">
         <defs>
           <linearGradient id="balconySky" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#E8EFEA"/>
@@ -140,7 +140,7 @@ export function renderHeroTelemetryIllustration(cutoffLabel = '4:00 PM IST') {
 export function renderWorkflowDiagramSvg() {
   return `
     <div style="width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;">
-      <svg viewBox="0 0 900 170" width="100%" height="auto" role="img" aria-label="Simple 3 step Garia Green Hub order journey" style="min-width:680px;display:block;">
+      <svg viewBox="0 0 900 170" width="100%" role="img" aria-label="Simple 3 step Garia Green Hub order journey" style="min-width:680px;height:auto;display:block;">
         <defs>
           <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="115%">
             <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#12231A" flood-opacity="0.06"/>
@@ -192,7 +192,7 @@ export function renderWorkflowDiagramSvg() {
 export function renderQrLoopIllustrationSvg() {
   return `
     <div class="bento-card bento-card--glow" style="padding:var(--space-4);">
-      <svg viewBox="0 0 440 310" width="100%" height="auto" role="img" aria-label="QR Care Card scanning and bilingual care guide illustration">
+      <svg viewBox="0 0 440 310" width="100%" role="img" aria-label="QR Care Card scanning and bilingual care guide illustration" style="display:block;height:auto;">
         <defs>
           <filter id="guideShadow" x="-5%" y="-5%" width="110%" height="110%">
             <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#12231A" flood-opacity="0.1"/>
@@ -273,7 +273,7 @@ export function renderBotanicalFallbackSvg(collection = 'Starter', label = '') {
   const cfg = configs[collection] || configs['Starter'];
 
   return `
-    <svg viewBox="0 0 320 240" width="100%" height="100%" role="img" aria-label="${label || collection}">
+    <svg viewBox="0 0 320 240" width="100%" height="100%" role="img" aria-label="${label || collection}" style="display:block;">
       <rect width="320" height="240" fill="${cfg.bg}"/>
       <circle cx="160" cy="105" r="75" fill="#FFFFFF" fill-opacity="0.6"/>
 
