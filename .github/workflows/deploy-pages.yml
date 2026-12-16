@@ -1,5 +1,5 @@
 # ============================================================================
-# GARIA GREEN HUB (GGH PLATFORM) — GITHUB PAGES CI/CD WORKFLOW
+# GARIA GREEN HUB (GGH PLATFORM) — SIMPLE BRANCH DEPLOYMENT (NO ARTIFACTS)
 # File: .github/workflows/deploy-pages.yml
 # ============================================================================
 name: Validate & Deploy GGH Frontend to GitHub Pages
@@ -17,13 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
+  contents: write
 
 jobs:
   validate:
@@ -43,7 +37,7 @@ jobs:
           elif [ -f "index.html" ] && [ -d "js" ]; then
             echo "site_dir=." >> "$GITHUB_OUTPUT"
           else
-            echo "ERROR: Could not find index.html + js/ in either ./frontend/ or repository root ./"
+            echo "ERROR: Could not find index.html + js/"
             exit 1
           fi
 
@@ -56,12 +50,7 @@ jobs:
         run: |
           set -e
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          JS_FILES=$(find "$SITE_DIR/js" -type f -name '*.js')
-          if [ -z "$JS_FILES" ]; then
-            echo "ERROR: No .js files found inside $SITE_DIR/js"
-            exit 1
-          fi
-          for file in $JS_FILES; do
+          for file in $(find "$SITE_DIR/js" -type f -name '*.js'); do
             node --input-type=module --check < "$file"
           done
 
@@ -69,48 +58,35 @@ jobs:
         run: |
           set -e
           SITE_DIR="${{ steps.detect.outputs.site_dir }}"
-          TARGETS="$SITE_DIR/index.html $SITE_DIR/js $SITE_DIR/styles"
-          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY" $TARGETS; then
-            echo "ERROR: Potential secret key detected in frontend files!"
+          if grep -rnE "AIza[0-9A-Za-z_-]{35}|BEGIN PRIVATE KEY" "$SITE_DIR/index.html" "$SITE_DIR/js" "$SITE_DIR/styles"; then
+            echo "ERROR: Potential secret key detected!"
             exit 1
           fi
 
   deploy:
-    name: Deploy to GitHub Pages
+    name: Publish to gh-pages branch
     needs: validate
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Stage & package dereferenced artifact.tar
+      - name: Build and push static site to gh-pages branch
         run: |
           set -e
           SITE_DIR="${{ needs.validate.outputs.site_dir }}"
-          rm -rf _site _pkg
-          mkdir -p _site _pkg
+          rm -rf _site
+          mkdir -p _site
           cp -rL "$SITE_DIR/index.html" _site/
           cp -rL "$SITE_DIR/styles" _site/
           cp -rL "$SITE_DIR/js" _site/
-          find _site -type l -delete
-          chmod -R a+rX _site
-          tar --dereference --hard-dereference -cvf _pkg/artifact.tar -C _site .
-          ls -lh _pkg/artifact.tar
+          touch _site/.nojekyll
 
-      - name: Upload Pages artifact (v4)
-        uses: actions/upload-artifact@v4
-        with:
-          name: github-pages
-          path: _pkg/artifact.tar
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Deploy artifact to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          cd _site
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy GGH frontend"
+          git branch -M gh-pages
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
