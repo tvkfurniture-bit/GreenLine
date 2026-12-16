@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="bio-light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08291E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Garia Green Hub — Fresh Plants Delivered Same Evening in South Kolkata (700084)</title>
+  <meta name="description" content="Curated indoor, balcony, and verified pet-safe plants hand-picked fresh from EM Bypass & Patuli nurseries after you order. Same-evening Toto delivery across Sugam Habitat, Southwinds, Sherwood Estate, Acropolis & Urbana." />
+
+  <!-- Preconnect for crisp editorial typography & Bengali script -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tactile Bio-Luxe Design System & Responsive Styles -->
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/components.css" />
+</head>
+<body>
+  <a href="#appMain" class="skip-link">Skip to main content</a>
+
+  <!-- Compact Same-Evening Dispatch Telemetry Bar -->
+  <aside id="topTelemetryBar" class="telemetry-bar" role="region" aria-label="Delivery schedule notice">
+    <div class="container telemetry-inner">
+      <div class="telemetry-live">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span id="telemetryCutoffText">Checking Kolkata (IST) same-evening Toto dispatch window...</span>
+      </div>
+      <div class="telemetry-meta">
+        <span>Garia • Patuli • EM Bypass 700084</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Editorial Glassmorphic Site Header -->
+  <header id="appHeader" class="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand-lockup" aria-label="Garia Green Hub Home">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21C12 21 5 16.5 5 9.5C5 5.5 8 3 12 3C16 3 19 5.5 19 9.5C19 16.5 12 21 12 21Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M12 21V9M12 13L15.5 9.5M12 15.5L8.5 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong class="brand-name">Garia Green Hub</strong>
+          <small class="brand-sub">Zero-Inventory Botanical Studio</small>
+        </span>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="#home" data-nav="home" class="nav-link">Home</a>
+        <a href="#catalogue" data-nav="catalogue" class="nav-link">Catalogue</a>
+        <a href="#services" data-nav="services" class="nav-link">Care &amp; Balcony</a>
+        <a href="#corporate" data-nav="corporate" class="nav-link">Corporate</a>
+        <a href="#my-orders" data-nav="my-orders" class="nav-link">My Orders</a>
+        <a href="#about" data-nav="about" class="nav-link">How It Works</a>
+      </nav>
+
+      <!-- Header Actions -->
+      <div class="header-actions">
+        <button id="btnSunlightToggle" type="button" class="btn btn-icon btn-ghost hidden" title="Toggle Outdoor Sunlight / Obsidian Mode" aria-label="Toggle theme contrast">
+          <span id="sunlightToggleIcon" aria-hidden="true">☀</span>
+        </button>
+
+        <a href="#admin" id="navAdminBtn" class="btn btn-ghost btn-sm nav-admin-pill">
+          <span class="status-dot-sm" aria-hidden="true"></span>
+          <span id="navAdminLabel">Admin</span>
+        </a>
+
+        <button id="btnOpenCart" type="button" class="btn btn-primary btn-sm cart-trigger" aria-label="Open plant order bag">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 7H18L19 20H5L6 7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9 7V5C9 3.34315 10.3431 2 12 2C13.6569 2 15 3.34315 15 5V7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Bag</span>
+          <span id="cartCountBadge" class="badge-count">0</span>
+        </button>
+
+        <button id="btnMobileMenu" type="button" class="btn btn-icon btn-ghost mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7H20M4 12H20M4 17H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Slide-Down Navigation Drawer -->
+    <nav id="mobileNavDrawer" class="mobile-nav-drawer hidden" aria-label="Mobile navigation">
+      <a href="#home" data-nav="home" class="mobile-nav-link">Home</a>
+      <a href="#catalogue" data-nav="catalogue" class="mobile-nav-link">100-Plant Catalogue &amp; Kits</a>
+      <a href="#services" data-nav="services" class="mobile-nav-link">Care Subscriptions &amp; Balcony Makeovers</a>
+      <a href="#corporate" data-nav="corporate" class="mobile-nav-link">Corporate Desk Gifting</a>
+      <a href="#my-orders" data-nav="my-orders" class="mobile-nav-link">Track My Orders</a>
+      <a href="#about" data-nav="about" class="mobile-nav-link">How It Works &amp; FAQs</a>
+      <a href="#admin" data-nav="admin" class="mobile-nav-link">Founder Command Centre</a>
+    </nav>
+  </header>
+
+  <!-- Main Viewport Outlets -->
+  <main id="appMain" class="app-main" tabindex="-1">
+    <div class="container section-pad">
+      <div class="skeleton-hero"></div>
+    </div>
+  </main>
+
+  <!-- Floating Mobile Sticky Cart Dock (Safe-Area Anchored) -->
+  <aside id="mobileStickyCart" class="mobile-sticky-dock hidden" aria-label="Quick bag summary">
+    <div class="mobile-dock-info">
+      <strong id="mobileDockCount">0 items</strong>
+      <span id="mobileDockTotal">₹0</span>
+    </div>
+    <button id="btnMobileDockCheckout" type="button" class="btn btn-terracotta btn-sm">Review &amp; Order →</button>
+  </aside>
+
+  <!-- Slide-Over (Desktop) / Native Bottom Sheet (Mobile) Cart Drawer -->
+  <div id="cartBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="cartDrawer" class="cart-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+    <div class="drawer-header">
+      <div>
+        <h2 id="cartDrawerTitle" style="font-size:1.15rem;margin:0 0 2px;">Your Plant Order Bag</h2>
+        <p class="text-muted text-xs mb-0">Zero inventory — hand-picked from nursery post-UPI</p>
+      </div>
+      <button id="btnCloseCart" type="button" class="btn btn-icon btn-ghost" aria-label="Close bag">✕</button>
+    </div>
+    <div id="cartDrawerBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- Global Modal Root -->
+  <div id="modalRoot" class="modal-root hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalBackdrop" class="modal-backdrop"></div>
+    <div class="modal-dialog" id="modalDialogBox">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="margin:0;font-size:1.1rem;">Details</h3>
+        <button id="btnCloseModal" type="button" class="btn btn-icon btn-ghost" aria-label="Close dialog">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Safe-Area Aware Toast Notification Stack -->
+  <div id="toastRoot" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Editorial Site Footer -->
+  <footer id="appFooter" class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand-lockup">
+          <span class="brand-emblem" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M12 21C12 21 5 16.5 5 9.5C5 5.5 8 3 12 3C16 3 19 5.5 19 9.5C19 16.5 12 21 12 21Z" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 21V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <strong class="brand-name">Garia Green Hub</strong>
+        </div>
+        <p class="footer-desc">
+          Hyperlocal zero-inventory botanical studio serving South Kolkata high-rises across Garia, Patuli, and the EM Bypass corridor (700084).
+        </p>
+        <div id="footerComplexChips" class="footer-chips">
+          <span class="chip">Sugam Habitat</span>
+          <span class="chip">Southwinds</span>
+          <span class="chip">Sherwood Estate</span>
+          <span class="chip">Acropolis</span>
+          <span class="chip">Urbana Residences</span>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="#catalogue">100-Plant Catalogue</a></li>
+          <li><a href="#catalogue?collection=Pet-Safe">Verified Pet-Safe Plants</a></li>
+          <li><a href="#services">Care Subscriptions &amp; Plant Doctor</a></li>
+          <li><a href="#services#balcony">Balcony Makeovers</a></li>
+          <li><a href="#corporate">Corporate Desk Gifting</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Customer Care</h4>
+        <ul>
+          <li><a href="#my-orders">Track Order Status</a></li>
+          <li><a href="#about">How Pay-First Delivery Works</a></li>
+          <li><a href="#about#faqs">FAQs &amp; Plant Guarantee</a></li>
+          <li><a href="#legal#privacy">Privacy Policy (DPDP 2023)</a></li>
+          <li><a href="#legal#terms">Terms &amp; Refund Policy</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Connect &amp; Share</h4>
+        <p class="text-xs text-muted" id="footerHoursText">Same-evening Toto dispatch: 4:00 PM IST cut-off for 7:00 PM delivery.</p>
+        <div id="footerSocialLinks" class="social-row"></div>
+        <button id="btnShareGGH" type="button" class="btn btn-outline btn-sm mt-3">
+          Share GGH with a Neighbour
+        </button>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <span>© <span id="footerYear"></span> Garia Green Hub • Kolkata 700084</span>
+      <span>Built on Free Google Cloudless Architecture</span>
+    </div>
+  </footer>
+
+  <!-- Frontend Application Bootstrap -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
